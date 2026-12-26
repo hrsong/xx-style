@@ -1,0 +1,89 @@
+{
+  "description": "侦察席回报（judge-and-derive 第 1 步）：任务目标、要读的输入路径与理由、约束、是否命中已登记模板、未知项、要展开的方案角度",
+  "type": "object",
+  "properties": {
+    "taskGoal": {
+      "type": "string"
+    },
+    "inputs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "why": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "why"
+        ]
+      }
+    },
+    "constraints": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "templateHit": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "命中的已登记模板名；无命中填 null"
+        },
+        "why": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "why"
+      ]
+    },
+    "unknowns": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "angles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "brief": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "brief"
+        ]
+      }
+    }
+  },
+  "required": [
+    "taskGoal",
+    "inputs",
+    "constraints",
+    "templateHit",
+    "unknowns",
+    "angles"
+  ],
+  "title": "JUDGE_BRIEF"
+}

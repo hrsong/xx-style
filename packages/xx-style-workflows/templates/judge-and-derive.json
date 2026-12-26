@@ -1,0 +1,68 @@
+{
+  "name": "judge-and-derive",
+  "description": "判断外包元工作流：侦察 → 方案×k 并行 → 对抗 → 汇总出 WORKFLOW_DEF → 独立质控（QC）",
+  "whenToUse": "任务需要先理解仓库/方案再决定怎么拆时（分析、调查、评审、找 bug、一致性检查、check whether/investigate/review 类题面），且不属于任何已登记模板：跑它产出派生工作流定义（WORKFLOW_DEF）；该定义过编译闸后由调度席 workflow_approve 批准再跑。",
+  "matchKeywords": ["分析", "调查", "评审", "检查", "一致", "investigate", "review", "audit", "check", "analyze"],
+  "args": {
+    "task": "（未给任务说明）",
+    "pointers": "（无背景指针）",
+    "defSchema": ""
+  },
+  "steps": [
+    {
+      "id": "brief",
+      "seat": "xx/scout",
+      "schema": "JUDGE_BRIEF",
+      "prompt": "你是侦察席（只读、不写盘、不派子席）。任务：{task}\n背景指针（必须实读；读不到的写进 unknowns，不许猜）：{pointers}\n按 schema 回 JUDGE_BRIEF：{taskGoal, inputs:[{path,why}], constraints:[], templateHit:{name|null,why}, unknowns:[], angles:[{name,brief}]}。"
+    },
+    {
+      "id": "options",
+      "seat": "xx/architect",
+      "schema": "JUDGE_OPTIONS",
+      "slots": 2,
+      "fanout": {
+        "from": "brief",
+        "by": "angles",
+        "collect": "options",
+        "item": {
+          "vars": {
+            "name": "name",
+            "brief": "brief"
+          }
+        }
+      },
+      "prompt": "你是方案席（只读、不写盘、不派子席）。角度 `{name}`：{brief}。任务：{task}。侦察产出：{input:brief}\n给出一份候选 WORKFLOW_DEF 草案。字段、必填、嵌套形状、取值范围以下面这份 schema 原文为准，不要凭印象设计：\n<WORKFLOW_DEF schema>\n{defSchema}\n</WORKFLOW_DEF schema>\n按 schema 回 JUDGE_OPTIONS：{angle, workflow, assumptions, risks}。"
+    },
+    {
+      "id": "critique",
+      "seat": "xx/auditor",
+      "schema": "JUDGE_CRITIQUE",
+      "input": [
+        "brief",
+        "options"
+      ],
+      "prompt": "你是对抗席（只读、不写盘、不派子席；默认怀疑）。任务：{task}\n侦察：{input:brief}\n全部方案：{input:options}\n逐方案挑错（席位与 schema 是否可用、写域是否越界、预算与层深是否超限、关键词能否与已有模板区分；字段是否合 schema 的判据同下）：\n<WORKFLOW_DEF schema>\n{defSchema}\n</WORKFLOW_DEF schema>\n按 schema 回 JUDGE_CRITIQUE：{verdicts:[{angle,ok,issues:[{kind,detail}]}], pick, requiredFixes:[]}。"
+    },
+    {
+      "id": "synthesize",
+      "seat": "xx/implementer",
+      "schema": "WORKFLOW_DEF",
+      "input": [
+        "brief",
+        "options",
+        "critique"
+      ],
+      "prompt": "你是汇总席（不写盘，只回 schema）。任务：{task}\n侦察：{input:brief}\n方案：{input:options}\n对抗：{input:critique}\n按对抗意见合并成最终 WORKFLOW_DEF 并按 schema 回：必须含 schemaVersion:'wf-def/1'、name、whenToUse、matchKeywords（非空）、steps、qc{seat,maxIterations,criteria}、budgetRequest{maxAgents,maxParallel,durationMs,rateTokensPerSecond}、backgroundPointers、provenance{judgeRunId,judgeTemplate:'judge-and-derive',depth,derivedAt,bySeat}、riskNotes。"
+    }
+  ],
+  "qc": {
+    "seat": "xx/reviewer",
+    "maxIterations": 2,
+    "criteria": [
+      "WORKFLOW_DEF 字段齐全且符合 schema",
+      "各步席位在册、schema 在册、写域已声明且不在受保护目录",
+      "budgetRequest 不超过剩余预算，层深不超上限",
+      "matchKeywords 非空且不与已登记模板重复"
+    ]
+  }
+}

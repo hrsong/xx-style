@@ -1,0 +1,31 @@
+{
+  "name": "quick-audit",
+  "description": "二层嵌套示例：顶层调度 → 清点 → 子工作流 research-review（内部再派研究×k 与评审）→ 整理席写报告。证明「工作流 = 席」同构：模板引用模板走同一入口。",
+  "whenToUse": "任务是多目录/多组件的快速审计时：清点 → 子工作流 research-review → 整理出报告。",
+  "handoff": "xx/implementer",
+  "matchKeywords": ["审计", "audit", "快速检查"],
+  "required": ["task"],
+  "args": { "task": "", "root": ".", "reportPath": "security/quick-audit.md" },
+  "steps": [
+    {
+      "id": "inventory",
+      "seat": "xx/scout",
+      "schema": "INVENTORY",
+      "prompt": "你是清点席（只读）。对象 `{root}`。按 schema 回 INVENTORY。"
+    },
+    {
+      "id": "triage",
+      "workflow": "research-review",
+      "args": { "task": "{task}", "components": "{input:inventory}", "reportPath": "reports/quick-audit-research-{runId}.md" },
+      "schema": "ENVELOPE"
+    },
+    {
+      "id": "collate",
+      "seat": "xx/techwriter",
+      "schema": "COLLATE",
+      "write": ["{reportPath}"],
+      "input": ["triage"],
+      "prompt": "你是整理席（写席，写域仅 `{reportPath}`，只能新建这一个文件）。输入＝子工作流信封 {input:triage}。只排版不改结论。回报 COLLATE。"
+    }
+  ]
+}

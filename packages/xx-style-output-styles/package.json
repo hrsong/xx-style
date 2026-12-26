@@ -1,0 +1,29 @@
+{
+    "name":  "@howardsong/xx-style-output-styles",
+    "version":  "1.1.0",
+    "private":  true,
+    "type":  "module",
+    "description":  "XX_STYLE 插件族 输出样式：扫描兼容 output-styles 定义目录（managed/user/project 三源）→解析样式定义（frontmatter name/description/keep-coding-instructions）→按 settings.outputStyle 活动样式切换→经 ctx.systemPrompt.section 注入 `# Output Style: \u003cname\u003e` 段（interpolate:false 保字面，order 置顶近似形态）。依赖 @howardsong/xx-style-settings；不做任何 UI 渲染。",
+    "main":  "src/index.mjs",
+    "exports":  {
+                    ".":  "./src/index.mjs",
+                    "./package.json":  "./package.json"
+                },
+    "files":  [
+                  "src/",
+                  "LICENSE",
+                  "README.md",
+                  "NOTICE"
+              ],
+    "scripts": {},
+    "engines":  {
+                    "node":  "\u003e=20",
+                    "dsh":  ">=0.2.2-rc.5 <0.4.0-0"
+                },
+    "license":  "Apache-2.0",
+  "repository": {"type":"git","url":"git+https://github.com/hrsong/xx-style.git","directory":"packages/xx-style-output-styles"},
+  "homepage": "https://github.com/hrsong/xx-style#readme",
+  "bugs": "https://github.com/hrsong/xx-style/issues",
+  "author": "hrsong",
+  "keywords": ["dsh","dsh-plugin","output-styles","system-prompt"]
+}

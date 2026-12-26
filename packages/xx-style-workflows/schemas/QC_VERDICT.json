@@ -1,0 +1,50 @@
+{
+  "description": "质控席回报（独立只读席，steps 之后自动追加）：三裁 PASS/REWORK/STOP + 回环起点 + 修复项 + 理由",
+  "type": "object",
+  "properties": {
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "PASS",
+        "REWORK",
+        "STOP"
+      ]
+    },
+    "rework": {
+      "type": "object",
+      "properties": {
+        "fromStep": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "fromStep"
+      ]
+    },
+    "fixes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "stepId": {
+            "type": "string"
+          },
+          "issue": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "issue"
+        ]
+      }
+    },
+    "reason": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "verdict",
+    "reason"
+  ],
+  "title": "QC_VERDICT"
+}

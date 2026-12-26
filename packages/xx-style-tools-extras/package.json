@@ -1,0 +1,44 @@
+{
+  "name": "@howardsong/xx-style-tools-extras",
+  "version": "1.1.0",
+  "private": true,
+  "type": "module",
+  "description": "XX_STYLE 插件族 工具补齐：补齐 DSH 缺、兼容风格工作流常用的工具（NotebookEdit/EnterWorktree/ExitWorktree/SendUserMessage(Brief)/Config/StructuredOutput；EnterPlanMode/ExitPlanMode 为候权限引擎接口位）。每工具带结构化副作用声明（sideEffectScope/readOnly/destructive/concurrentSafe，挂本包内部注册表）。不做：DSH 宿主已有工具（Read/Write/Edit/Bash/Glob/Grep/Web* 等）、REPL（不在本期范围，设计 3.1 裁定）、LSP（一期 backlog）、RemoteTrigger（范围外）。",
+  "main": "src/index.mjs",
+  "exports": {
+    ".": "./src/index.mjs",
+    "./metadata": "./src/metadata.mjs",
+    "./notebook-edit": "./src/notebook-edit.mjs",
+    "./worktree": "./src/worktree.mjs",
+    "./brief": "./src/brief.mjs",
+    "./config-tool": "./src/config-tool.mjs",
+    "./structured-output": "./src/structured-output.mjs",
+    "./plan-mode": "./src/plan-mode.mjs",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src/",
+    "LICENSE",
+    "README.md",
+    "NOTICE"
+  ],
+  "scripts": {
+    "prepack": "node -e \"const fs=require('fs'),path=require('path');const root=process.cwd();const s=path.resolve(root,'..','xx-style-settings');const d=path.join(root,'node_modules','@howardsong','xx-style-settings');if(!fs.existsSync(path.join(s,'package.json'))){console.error('[prepack] missing sibling package xx-style-settings: the tarball would be un-installable');process.exit(1);}for(const f of ['src','package.json','README.md']){const sp=path.join(s,f);if(fs.existsSync(sp))fs.cpSync(sp,path.join(d,f),{recursive:true,force:true});}console.log('[prepack] staged @howardsong/xx-style-settings for bundledDependencies');\""
+  },
+  "dependencies": {
+    "@howardsong/xx-style-settings": "workspace:*"
+  },
+  "bundleDependencies": [
+    "@howardsong/xx-style-settings"
+  ],
+  "engines": {
+    "node": ">=20",
+    "dsh": ">=0.2.2-rc.5 <0.4.0-0"
+  },
+  "license": "Apache-2.0",
+  "repository": {"type":"git","url":"git+https://github.com/hrsong/xx-style.git","directory":"packages/xx-style-tools-extras"},
+  "homepage": "https://github.com/hrsong/xx-style#readme",
+  "bugs": "https://github.com/hrsong/xx-style/issues",
+  "author": "hrsong",
+  "keywords": ["dsh","dsh-plugin","tools","notebook-edit","worktree"]
+}

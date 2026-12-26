@@ -1,0 +1,160 @@
+{
+  "description": "工作流 → 调度席的信封：path + 三行摘要 + verdict + 异常表（调度席只读这一个对象）",
+  "type": "object",
+  "properties": {
+    "template": {
+      "type": "string"
+    },
+    "ok": {
+      "type": "boolean"
+    },
+    "reportPath": {
+      "oneOf": [{ "type": "string" }, { "type": "null" }],
+      "description": "报告路径：在工作流状态目录下时为相对 stateDir 的写法（正斜杠，如 reports/research-<runId>.md、pending/<runId>.json）；只有用户显式给的绝对路径才是绝对。读文件 = path.join(stateDir, reportPath)。null = 本 run 没有报告产物（只读模板，或起跑即抛错的信封）"
+    },
+    "stateDir": {
+      "oneOf": [{ "type": "string" }, { "type": "null" }],
+      "description": "工作流状态目录（绝对路径）；reportPath 为相对写法时用它拼出可读路径"
+    },
+    "summary3": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "PASS",
+        "FAIL"
+      ]
+    },
+    "unresolved": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "handoff": {
+      "oneOf": [{ "type": "string" }, { "type": "null" }],
+      "description": "衔接句：模板声明了 handoffTemplate 且本链有报告时为「拿到报告后直接 workflow_run(template=…, args=…)」（程序兑现）；只声明 handoff 席时为「要改代码的单元派 <席>，工单带 reportPath=<可直接打开的路径>」；否则 null"
+    },
+    "handoffTemplate": {
+      "oneOf": [{ "type": "string" }, { "type": "null" }],
+      "description": "衔接模板名（模板声明 handoffTemplate 且本链有报告时有值）；调度席直接 workflow_run(template=handoffTemplate, args=handoffArgs)"
+    },
+    "handoffArgs": {
+      "oneOf": [{ "type": "object" }, { "type": "null" }],
+      "description": "衔接模板的参数实值：{ task, reportPath:<可直接打开的绝对路径> }；task 由程序从报告正文生成实现口径（不复制调查原句），来源见 handoffTaskSource"
+    },
+    "handoffTaskSource": {
+      "oneOf": [{ "type": "string", "enum": ["report-scheme", "report-conclusion", "task-verbatim"] }, { "type": "null" }],
+      "description": "handoffArgs.task 的来源：report-scheme=报告「方案与取舍」首选方案+结论节；report-conclusion=报告缺方案节、按结论节回退（exceptions 带 handoff-task-derived:missing-scheme）；task-verbatim=报告正文也取不到、才退回调查 task；无 handoff 时 null"
+    },
+    "autoChainSkipped": {
+      "type": "string",
+      "description": "模板声明 autoChain 但本次没自动衔接的原因（intent: investigation-only task＝任务是调查类、题面写了不实现/仅备忘，要实现请显式 workflow_run(template=handoffTemplate) 或 args 带 implement:true / intent: staged investigation-only task＝题面的不实现是阶段性的（yet / 先不），等用户拍板，拍板消息到达后程序自动起实现链 / when 不满足 / 被 --no-auto-chain 或模板 enabled:false 关）；自动衔接成功时不带"
+    },
+    "intentGate": {
+      "type": "string",
+      "enum": ["unlocked-by-approval", "staged-waiting-approval", "blocked-investigation"],
+      "description": "autoChain 意图闸的裁决：unlocked-by-approval＝题面调查约束是阶段性的且用户已拍板（intentGateApproval 带那条消息的开头），已放行衔接；staged-waiting-approval＝阶段性调查、还没拍到板，等用户拍板消息（到达后程序自动起链）；blocked-investigation＝永久调查类，不自动衔接。模板未声明 autoChain 或意图闸没拦时不带"
+    },
+    "intentGateApproval": {
+      "type": "object",
+      "description": "放行衔接的那条用户拍板消息 { at(ms), text(前 200 字) }"
+    },
+    "reasons": {
+      "type": "array",
+      "items": { "type": "object", "required": ["claimId", "note", "step"], "properties": { "step": { "oneOf": [{ "type": "string" }, { "type": "null" }] }, "claimId": { "oneOf": [{ "type": "string" }, { "type": "null" }] }, "note": { "type": "string" }, "verdict": { "type": "string" } } },
+      "description": "verdict=FAIL 时必带：裁决步（review / verify）的逐条理由 {claimId, note, step}（note 带证据指针：命令与退出码、文件:行）；调度席读它就能知道为什么 FAIL，不必翻席位原文。PASS 时不带"
+    },
+    "retries": {
+      "type": "array",
+      "description": "模板声明 retry 时的链内回修记录：每次 { step(判 FAIL 的步), backTo(回去重做的步), attempt, reasons(那一轮的理由) }；没回修过为 []"
+    },
+    "chainedTo": {
+      "oneOf": [{ "type": "string" }, { "type": "null" }],
+      "description": "autoChain 自动起的下一链 runId；没起/没起成为 null"
+    },
+    "chainedArgs": {
+      "type": "object",
+      "description": "自动衔接链的实参（由模板 autoChain.argsFrom 从本信封取）"
+    },
+    "chainedState": {
+      "type": "string",
+      "description": "自动衔接链的终态（completed/failed/aborted），子链结束后回填"
+    },
+    "chainedVerdict": {
+      "type": "string",
+      "description": "自动衔接链的 verdict，子链结束后回填"
+    },
+    "chainedExceptions": {
+      "type": "array",
+      "description": "自动衔接链的异常表透传（子链失败不回滚本链）；子链 verdict=FAIL 时首条固定是 {step:'autoChain', kind:'chained-verdict-FAIL', reasons:<子链 reasons>}；衔接没起成时为 [{kind:'autoChain-…'}]"
+    },
+    "chainedReportPath": {
+      "oneOf": [{ "type": "string" }, { "type": "null" }],
+      "description": "自动衔接链的 reportPath（子链结束后回填）"
+    },
+    "chainedChangedFiles": {
+      "oneOf": [{ "type": "array", "items": { "type": "string" } }, { "type": "null" }],
+      "description": "自动衔接链的改动文件清单（子链结束后回填）"
+    },
+    "parentRunId": {
+      "oneOf": [{ "type": "string" }, { "type": "null" }],
+      "description": "本链若由上一链 autoChain 自动起，指上一链的 runId；手动起的为 null/不带"
+    },
+    "changedFiles": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "实现链（带 settle 的模板）专用：实现席回报的改动文件清单"
+    },
+    "implementSummary": {
+      "oneOf": [{ "type": "string" }, { "type": "null" }],
+      "description": "实现链专用：实现席一句话说明"
+    },
+    "degraded": {
+      "type": "boolean",
+      "description": "本链有降级：某步改派了 fallback 席，或整理席缺席由程序内建整理落盘（哪步、原因见 exceptions 的 seat-fallback / collate-by-program）"
+    },
+    "exceptions": {
+      "type": "array"
+    },
+    "steps": {
+      "type": "array"
+    },
+    "edges": {
+      "type": "object",
+      "properties": {
+        "viaDispatcher": {
+          "type": "integer"
+        },
+        "direct": {
+          "type": "integer"
+        },
+        "total": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "viaDispatcher",
+        "direct",
+        "total"
+      ]
+    }
+  },
+  "required": [
+    "template",
+    "ok",
+    "reportPath",
+    "stateDir",
+    "summary3",
+    "verdict",
+    "unresolved",
+    "exceptions",
+    "steps",
+    "edges"
+  ],
+  "title": "ENVELOPE"
+}

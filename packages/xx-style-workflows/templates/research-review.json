@@ -1,0 +1,42 @@
+{
+  "name": "research-review",
+  "description": "调查链：清点席按任务句圈定子问题 → 研究席×k 并行查证（问题→证据→方案）→ 评审席逐条核证据 → 整理席写调查报告",
+  "whenToUse": "任务是调查/研究一个代码库的某个问题（确认是否存在、在哪、给方案与取舍）时：清点 → 研究 → 评审 → 整理成报告。交付物是一份调查报告与方案取舍，本链不落码；要改代码时拿报告后直接跑衔接模板 implement-from-report（实现 → 验收 → 程序收口），不再由调度席另派 `xx/implementer`。用户否掉某方案 ≠ 拍板其余方案；实现许可 = 用户明确选了/确认了某方案，否则按调查处理。args 只必填 task（任务一句话，原样传进每个席）；components 可省，给了当候选清单。也可由上层模板以 step.workflow 引用。",
+  "handoff": "xx/implementer",
+  "handoffTemplate": "implement-from-report",
+  "autoChain": { "template": "implement-from-report", "argsFrom": { "task": "handoffTask", "reportPath": "handoffReportPath" }, "when": "verdict==PASS", "unlockOn": "approval" },
+  "matchKeywords": ["方案", "取舍", "调查", "根因", "investigate", "check whether", "root cause"],
+  "required": ["task"],
+  "args": { "task": "", "components": [], "reportPath": "reports/research-{runId}.md" },
+  "steps": [
+    {
+      "id": "inventory",
+      "seat": "xx/scout",
+      "schema": "INVENTORY",
+      "prompt": "你是清点席（只读、不写盘、不再派子席）。任务：{task}。候选清单（可能为空）：{components}。\n按任务句圈定要分别查证的子问题（任务句问什么就拆什么，每个子问题都要能直接回答任务句的一部分），最多 3 个，每个给 name / paths / brief（brief 写清这个子问题要回答什么）。这条链是查任务句，不是找漏洞、不是安全审阅：任务句没问的不列入。\n候选清单里与任务无关的不要留；候选为空就自己按任务找目录。按 schema 回 {components:[{name,paths,files,brief}], unread:[]}。"
+    },
+    {
+      "id": "research",
+      "seat": "xx/scout",
+      "schema": "RESEARCH_RESULT",
+      "fanout": { "from": "inventory", "by": "components", "collect": "results", "item": { "vars": { "name": "name", "paths": "paths", "brief": "brief" } } },
+      "slots": 3,
+      "prompt": "你是研究席（只读、不写盘、不再派子席）。任务：{task}。你负责的子问题：{brief}（{name}），路径 {paths}。\n先读源码再下结论；conclusion 必须直接回答任务句里你负责的那一部分（任务句没问的不写）；结论必带 file:line 与原文摘录；任务要方案时给 2–3 个做法及各自代价；查不到就写进 openQuestions，不猜。\n按 schema 回 RESEARCH_RESULT：必须调用 structured_output 工具提交对象，只把 JSON 写在正文里不算交付（会被判失败并自动重试）。"
+    },
+    {
+      "id": "review",
+      "seat": "xx/reviewer",
+      "schema": "VERDICT",
+      "input": ["research"],
+      "prompt": "你是评审席（只读、不看上游推理、不再派子席）。任务：{task}。下面是各研究席的回报（已校验 JSON）：{input:research}。\n逐条打开 evidence 里的 file:line 核对引文是否属实、结论是否由证据推出、是否回答了任务句（答非所问也记 FAIL）；每条 evidence 一个 claimId。\n按 schema 回 {verdict:'PASS'|'FAIL', reasons:[{claimId, verdict, note}]}；默认怀疑。"
+    },
+    {
+      "id": "collate",
+      "seat": "xx/techwriter",
+      "schema": "COLLATE",
+      "write": ["{reportPath}"],
+      "input": ["inventory", "research", "review"],
+      "prompt": "你是整理席（写席，写域仅 `{reportPath}`，只能新建这一个文件，不能 edit 别的文件）。任务：{task}。输入＝下面已校验的 JSON。\n报告四节：①结论（每个子问题一段）②证据表（file:line + 摘录 + 评审是否通过）③方案与取舍 ④未决（研究席 openQuestions + 评审 FAIL 的条目）。\n不新增结论，不改写证据。写完回报前自检一遍格式：Markdown 代码块围栏（```）必须成对配平、表格每行列数一致，不配平就修好再回报。\n清点：{input:inventory}\n研究：{input:research}\n评审：{input:review}\n回报：{reportPath, bytes, summary3:[结论一句；首选方案与代价一句；未决一句], unresolved:[]}；正文不进回报。"
+    }
+  ]
+}

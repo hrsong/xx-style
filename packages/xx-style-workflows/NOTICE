@@ -1,0 +1,49 @@
+# 第三方来源与许可声明
+
+本文件适用于本目录的软件包 `@howardsong/xx-style-workflows`（工作流骨架：检查点记录 + 模板 runner + workflow_run 工具）。
+
+Copyright 2026 xx-style contributors
+
+本包文本按 Apache License 2.0 授权（许可全文见同目录 `LICENSE`，与同族入口包 `@howardsong/xx-style-facade` 的 `LICENSE` 内容相同）。本文件依 Apache License 2.0 第 4(d) 条列明来源与致谢，随包分发。本包为独立开源项目，与所适配的任何外部工具及其权利方均无关联，也未获其认可或授权。
+
+## 一、逐文件来源表
+
+| 文件 | 来源 | 形态 |
+| :--- | :--- | :--- |
+| `package.json` | 本项目 | 包清单 |
+| `src/compileGate.mjs` | 本项目 | 源码 |
+| `src/index.mjs` | 本项目 | 源码 |
+| `src/config.mjs` | 本项目 | 源码 |
+| `src/gate.mjs` | 本项目 | 源码 |
+| `src/record.mjs` | 本项目 | 源码 |
+| `src/runner.mjs` | 本项目 | 源码 |
+| `schemas/COLLATE.json` | 本项目 | 回报 schema |
+| `schemas/ENVELOPE.json` | 本项目 | 回报 schema |
+| `schemas/IMPL_RESULT.json` | 本项目 | 回报 schema |
+| `schemas/JUDGE_BRIEF.json` | 本项目 | 回报 schema |
+| `schemas/JUDGE_CRITIQUE.json` | 本项目 | 回报 schema |
+| `schemas/JUDGE_OPTIONS.json` | 本项目 | 回报 schema |
+| `schemas/QC_VERDICT.json` | 本项目 | 回报 schema |
+| `schemas/RESEARCH_RESULT.json` | 本项目 | 回报 schema |
+| `schemas/WORKFLOW_DEF.json` | 本项目 | 回报 schema |
+| `schemas/FINDINGS.json` | 本项目 | 回报 schema |
+| `schemas/INVENTORY.json` | 本项目 | 回报 schema |
+| `schemas/VERDICT.json` | 本项目 | 回报 schema |
+| `templates/implement-from-report.json` | 本项目 | 工作流模板 |
+| `templates/quick-audit.json` | 本项目 | 工作流模板 |
+| `templates/judge-and-derive.json` | 本项目 | 工作流模板 |
+| `templates/research-review.json` | 本项目 | 工作流模板 |
+| `templates/security-scan.json` | 本项目 | 工作流模板 |
+| `xx-style-workflows.bundle.yml` | 本项目 | 入场层清单 |
+| `LICENSE` | 标准许可文本 | Apache License 2.0 文本 |
+| `README.md` | 本项目 | 文档 |
+
+> 上表覆盖本包随附分发的文件。仓库内的 `tests/`、`tools/`、`state/` 目录分别是测试代码、开发辅助脚本与运行时记录，不随包分发。
+
+## 二、Apache License 2.0 §4(d) 声明
+
+本文件依 Apache License 2.0 第 4(d) 条随包分发。
+
+## 三、声明
+
+本文件内容仅供参考，不修改 `LICENSE` 的条款。

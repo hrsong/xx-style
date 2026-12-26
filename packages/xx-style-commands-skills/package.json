@@ -1,0 +1,29 @@
+{
+    "name":  "@howardsong/xx-style-commands-skills",
+    "version":  "1.1.0",
+    "private":  true,
+    "type":  "module",
+    "description":  "XX_STYLE 插件族 命令/技能适配：扫描兼容 commands 目录与 兼容配置目录/skills/*/SKILL.md → 注册为 DSH 技能；agent/pre-step waterfall 斜杠直敲（prompt 型 {kind:\u0027enter\u0027} 替换进模型 / 可达 host-op {kind:\u0027reject\u0027}+执行+steer 回注 / 未命中 next() 放行；safeWrap fail-open）。cordis 插件形态（apply 返回 disposer），零外部依赖（Node \u003e= 20，仅 node: 内置模块）。",
+    "main":  "src/index.mjs",
+    "exports":  {
+                    ".":  "./src/index.mjs",
+                    "./package.json":  "./package.json"
+                },
+    "files":  [
+                  "src/",
+                  "LICENSE",
+                  "README.md",
+                  "NOTICE"
+              ],
+    "scripts": {},
+    "engines":  {
+                    "node":  "\u003e=20",
+                    "dsh":  ">=0.2.2-rc.5 <0.4.0-0"
+                },
+    "license":  "Apache-2.0",
+  "repository": {"type":"git","url":"git+https://github.com/hrsong/xx-style.git","directory":"packages/xx-style-commands-skills"},
+  "homepage": "https://github.com/hrsong/xx-style#readme",
+  "bugs": "https://github.com/hrsong/xx-style/issues",
+  "author": "hrsong",
+  "keywords": ["dsh","dsh-plugin","slash-commands","skills"]
+}

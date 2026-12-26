@@ -1,0 +1,58 @@
+{
+  "name": "security-scan",
+  "description": "安全扫描链：清点席拆组件 → 研究席×k 并行研究 → 整理席写报告（写域=工单点名的新文件）→ 评审席核报告",
+  "whenToUse": "任务是对一个目录做只读安全审阅（清点组件 → 逐组件研究 → 整理成报告 → 评审报告）时，用一次 workflow_run(template='security-scan', args={root, reportPath}) 跑完整条链：inventory=清点组件、research=逐组件研究、collate=整理成报告、review=评审报告。不要先直派其中一步再回头补；这条链不要逐席直派。",
+  "handoff": "xx/implementer",
+  "matchKeywords": ["安全", "扫描", "审阅"],
+  "args": {
+    "root": ".",
+    "reportPath": "security/report.md"
+  },
+  "steps": [
+    {
+      "id": "inventory",
+      "seat": "xx/scout",
+      "schema": "INVENTORY",
+      "prompt": "你是清点席（只读、不写盘）。对象 `{root}`，清点该目录下的组件与文件。按 schema 回 {components:[{name, paths, files, brief}], unread:[]}；拿不准的放 unread；不回 schema 之外文字。你不再派子席。"
+    },
+    {
+      "id": "research",
+      "seat": "xx/scout",
+      "schema": "FINDINGS",
+      "slots": 2,
+      "fanout": {
+        "from": "inventory",
+        "by": "components",
+        "item": {
+          "vars": {
+            "name": "name",
+            "paths": "paths"
+          }
+        }
+      },
+      "prompt": "你是研究席（只读、不写盘）。组件 `{name}`，路径 {paths}；逐组件做只读安全研究。按 schema 回 {findings:[{id,title,file,line,severity,evidence,confidence}], filesRead:[]}；每条发现带 file:line 与证据摘录；读不到的记 filesRead。你不再派子席。"
+    },
+    {
+      "id": "collate",
+      "seat": "xx/techwriter",
+      "schema": "COLLATE",
+      "write": [
+        "{reportPath}"
+      ],
+      "input": [
+        "inventory",
+        "research"
+      ],
+      "prompt": "你是整理席（写席，写域仅 `{reportPath}`，只能新建这一个文件，不能 edit 别的文件）。把清点与研究产出整理成报告。输入＝下面已校验的 JSON。只做排版：每条 finding 对应报告一节（标题/位置/证据/置信度/建议）；不改写、不新增、不删除结论；与输入不一致处写进「未决」节。清点：{input:inventory}\n研究：{input:research}\n回报：{reportPath, bytes, summary3:[三行], unresolved:[]}；正文不进回报。"
+    },
+    {
+      "id": "review",
+      "seat": "xx/reviewer",
+      "schema": "VERDICT",
+      "input": [
+        "collate"
+      ],
+      "prompt": "你是评审席（只读、不看上游推理）。对报告逐条发现做独立评审与表决。读 `{reportPath}` 与整理席回报 {input:collate}。逐条核报告是否对应 claims、有无改写/无依据新增；按 schema 回 {verdict:'PASS'|'FAIL', reasons:[{claimId, verdict, note}]}；默认怀疑。你不再派子席。"
+    }
+  ]
+}

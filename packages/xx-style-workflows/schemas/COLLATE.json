@@ -1,0 +1,30 @@
+{
+  "description": "整理席（写席）回报：报告路径、字节数、三行摘要、未决项。正文不进回报。",
+  "type": "object",
+  "properties": {
+    "reportPath": {
+      "type": "string"
+    },
+    "bytes": {
+      "type": "integer"
+    },
+    "summary3": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "unresolved": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "reportPath",
+    "summary3",
+    "unresolved"
+  ],
+  "title": "COLLATE"
+}

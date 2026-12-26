@@ -1,0 +1,30 @@
+{
+    "name":  "@howardsong/xx-style-settings",
+    "version":  "1.1.0",
+    "private":  true,
+    "type":  "module",
+    "description":  "XX_STYLE 插件族 配置基座：按所选配置档（compatDir：.agent_config / 兼容配置目录 / .zcode）读 settings 四层继承 + .mcp.json + 插件清单，产出归一化配置对象。导出契约 loadCompatConfig(workdir)。cordis 插件形态（apply 返回 disposer），不做 DSH 事件注册。",
+    "main":  "src/index.mjs",
+    "exports":  {
+                    ".":  "./src/index.mjs",
+                    "./load":  "./src/load.js",
+                    "./package.json":  "./package.json"
+                },
+    "files":  [
+                  "src/",
+                  "LICENSE",
+                  "README.md",
+                  "NOTICE"
+              ],
+    "scripts": {},
+    "engines":  {
+                    "node":  "\u003e=20",
+                    "dsh":  ">=0.2.2-rc.5 <0.4.0-0"
+                },
+    "license":  "Apache-2.0",
+  "repository": {"type":"git","url":"git+https://github.com/hrsong/xx-style.git","directory":"packages/xx-style-settings"},
+  "homepage": "https://github.com/hrsong/xx-style#readme",
+  "bugs": "https://github.com/hrsong/xx-style/issues",
+  "author": "hrsong",
+  "keywords": ["dsh","dsh-plugin","settings","configuration"]
+}

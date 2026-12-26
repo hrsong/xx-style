@@ -1,0 +1,43 @@
+{
+  "name": "@howardsong/xx-style-mcp",
+  "version": "1.1.0",
+  "private": true,
+  "type": "module",
+  "description": "XX_STYLE 插件族 MCP 客户端：stdio MCP client 全自实现（JSON-RPC 2.0 行分隔帧、initialize 握手、tools/list→ctx.tools.register、tools/call 转发、tools/list_changed 通知面、进程生命周期），server 表=配置基座的 mcp.servers + plugins[].manifest.mcpServers 合并。零外部依赖（Node ≥ 20，仅 node: 内置）。权威：MCP spec 2025-06-18（basic/transports、basic/lifecycle、server/tools）。不做（一期缺口）：SSE/HTTP/WS 传输、OAuth、elicitation、sampling、roots、resources、prompts。",
+  "main": "src/index.mjs",
+  "exports": {
+    ".": "./src/index.mjs",
+    "./jsonrpc": "./src/jsonrpc.mjs",
+    "./transport": "./src/transport.mjs",
+    "./client": "./src/client.mjs",
+    "./servers": "./src/servers.mjs",
+    "./register": "./src/register.mjs",
+    "./manager": "./src/manager.mjs",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src/",
+    "LICENSE",
+    "README.md",
+    "NOTICE"
+  ],
+  "scripts": {
+    "prepack": "node -e \"const fs=require('fs'),path=require('path');const root=process.cwd();const s=path.resolve(root,'..','xx-style-settings');const d=path.join(root,'node_modules','@howardsong','xx-style-settings');if(!fs.existsSync(path.join(s,'package.json'))){console.error('[prepack] missing sibling package xx-style-settings: the tarball would be un-installable');process.exit(1);}for(const f of ['src','package.json','README.md']){const sp=path.join(s,f);if(fs.existsSync(sp))fs.cpSync(sp,path.join(d,f),{recursive:true,force:true});}console.log('[prepack] staged @howardsong/xx-style-settings for bundledDependencies');\""
+  },
+  "dependencies": {
+    "@howardsong/xx-style-settings": "workspace:*"
+  },
+  "bundleDependencies": [
+    "@howardsong/xx-style-settings"
+  ],
+  "engines": {
+    "node": ">=20",
+    "dsh": ">=0.2.2-rc.5 <0.4.0-0"
+  },
+  "license": "Apache-2.0",
+  "repository": {"type":"git","url":"git+https://github.com/hrsong/xx-style.git","directory":"packages/xx-style-mcp"},
+  "homepage": "https://github.com/hrsong/xx-style#readme",
+  "bugs": "https://github.com/hrsong/xx-style/issues",
+  "author": "hrsong",
+  "keywords": ["dsh","dsh-plugin","mcp","model-context-protocol","tools"]
+}

@@ -1,0 +1,28 @@
+# 第三方来源与许可声明
+
+本文件适用于本目录的软件包 `@howardsong/xx-style-settings`（M1 配置读取）。
+
+Copyright 2026 xx-style contributors
+
+本包文本按同目录 `LICENSE`（Apache License 2.0）授权。本文件依 Apache License 2.0 第 4(d) 条列明来源与致谢，随包分发。本包为独立开源项目，与所适配的任何外部工具及其权利方均无关联，也未获其认可或授权。
+
+## 一、逐文件来源表
+
+| 文件 | 来源 | 形态 |
+| :--- | :--- | :--- |
+| `package.json` | 本项目 | 包清单 |
+| `src/home.mjs` | 本项目 | 源码 |
+| `src/index.mjs` | 本项目 | 源码 |
+| `src/load.js` | 本项目 | 源码 |
+| `LICENSE` | 标准许可文本 | Apache License 2.0 文本 |
+| `README.md` | 本项目 | 文档 |
+
+> 上表覆盖本包随附分发的文件。仓库内的 `tests/` 目录是测试代码，不随包分发。
+
+## 二、Apache License 2.0 §4(d) 声明
+
+本文件依 Apache License 2.0 第 4(d) 条随包分发。
+
+## 三、声明
+
+本文件内容仅供参考，不修改 `LICENSE` 的条款。

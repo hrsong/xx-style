@@ -1,0 +1,36 @@
+{
+  "name": "@howardsong/xx-style",
+  "version": "1.1.0",
+  "private": true,
+  "type": "module",
+  "description": "xx-style 插件族核心包：人格层方法论注入 + 主线/愿望/问题清单/目标树持续提醒 + 子代理派单（Notes/被拒回传/收尾清场）+ 项目记忆聚合段 + 闭环提醒。段名 xx-style/*、order 数值固定；killswitch 消费族级闸（createEnabledGate 三态四格）并支持 xx-style.disabled 标志，每轮 text 首行复查可热急停。",
+  "main": "src/index.mjs",
+  "exports": {
+    ".": "./src/index.mjs",
+    "./killswitch": "./src/killswitch.mjs",
+    "./mainline": "./src/mainline.mjs",
+    "./defaults": "./src/defaults.mjs",
+    "./text": "./src/text.mjs",
+    "./home": "./src/home.mjs",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src/",
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "scripts": {
+    "prepack": "node -e \"const fs=require('fs');const miss=['LICENSE','NOTICE','README.md'].filter((f)=>!fs.existsSync(f));if(miss.length){console.error('[prepack] missing '+miss.join(','));process.exit(1);}console.log('[prepack] LICENSE/NOTICE/README present');\""
+  },
+  "engines": {
+    "node": ">=20",
+    "dsh": ">=0.2.2-rc.5 <0.4.0-0"
+  },
+  "license": "Apache-2.0",
+  "repository": {"type":"git","url":"git+https://github.com/hrsong/xx-style.git","directory":"packages/xx-style"},
+  "homepage": "https://github.com/hrsong/xx-style#readme",
+  "bugs": "https://github.com/hrsong/xx-style/issues",
+  "author": "hrsong",
+  "keywords": ["dsh","dsh-plugin","system-prompt","project-memory","goal-tracking","subagents"]
+}

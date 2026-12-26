@@ -1,0 +1,6 @@
+# xx-style-workflows 入场层（dsh.bundle.patch）：装入 @howardsong/xx-style-workflows 一行。
+# 形态照 xx-style-facade 的 xx-style.bundle.yml：顶层为 patch 操作数组，insert 项 = { id, name }。
+# 只登记本包；本包不装载任何其他包、不 import 族内其他包（是否并入 facade 由发布方定）。
+- insert:
+    - id: xx-style-workflows
+      name: '@howardsong/xx-style-workflows'

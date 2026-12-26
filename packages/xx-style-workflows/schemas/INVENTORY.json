@@ -1,0 +1,45 @@
+{
+  "description": "清点席回报：对象拆成哪些组件、各自路径、文件数、一句话说明；拿不准的放 unread",
+  "type": "object",
+  "properties": {
+    "components": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "paths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "files": {
+            "type": "integer"
+          },
+          "brief": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "paths",
+          "brief"
+        ]
+      }
+    },
+    "unread": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "components",
+    "unread"
+  ],
+  "title": "INVENTORY"
+}

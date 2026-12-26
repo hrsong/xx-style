@@ -1,0 +1,45 @@
+# 第三方来源与许可声明
+
+本文件适用于本目录的软件包 `@howardsong/xx-style-facade`（总装 facade：全族编排与状态）。
+
+本包为总装入口，随包内嵌同族十一个子包（含 `@howardsong/xx-style-workflows`）（`node_modules/@howardsong/xx-style-*`，各有自己的 NOTICE）。
+
+Copyright 2026 xx-style contributors
+
+本包文本按同目录 `LICENSE`（Apache License 2.0）授权。本文件依 Apache License 2.0 第 4(d) 条列明来源与致谢，随包分发。本包为独立开源项目，与所适配的任何外部工具及其权利方均无关联，也未获其认可或授权。
+
+## 一、逐文件来源表
+
+| 文件 | 来源 | 形态 |
+| :--- | :--- | :--- |
+| `package.json` | 本项目 | 包清单 |
+| `src/api.mjs` | 本项目 | 源码 |
+| `src/compat-autofill.mjs` | 本项目 | 源码 |
+| `src/client.js` | 本项目 | 源码 |
+| `src/compat-api.mjs` | 本项目 | 源码 |
+| `src/compat-whitelist.mjs` | 本项目 | 源码 |
+| `src/defaults.mjs` | 本项目 | 源码 |
+| `src/family.mjs` | 本项目 | 源码 |
+| `src/home.mjs` | 本项目 | 源码 |
+| `src/index.mjs` | 本项目 | 源码 |
+| `src/integrity.mjs` | 本项目 | 源码 |
+| `src/killswitch.mjs` | 本项目 | 源码 |
+| `src/status.mjs` | 本项目 | 源码 |
+| `README.md` | 本项目 | 文档 |
+| `README.en.md` | 本项目 | 文档 |
+| `COMPAT.md` | 本项目 | 文档 |
+| `ROLLBACK.md` | 本项目 | 文档 |
+| `LICENSE` | 标准许可文本 | Apache License 2.0 文本 |
+| `xx-style.bundle.yml` | 本项目 | 配置 |
+
+> 上表覆盖本包随附分发的文件。仓库内的 `tests/` 目录是测试代码，不随包分发。
+
+第三方插件条目为兼容引用，不构成对其许可的授予。
+
+## 二、Apache License 2.0 §4(d) 声明
+
+本文件依 Apache License 2.0 第 4(d) 条随包分发。
+
+## 三、声明
+
+本文件内容仅供参考，不修改 `LICENSE` 的条款。

@@ -1,0 +1,197 @@
+{
+  "description": "派生工作流定义（judge-and-derive 汇总席产出、调度席批准后登记）：字段与现有模板同形 + matchKeywords/qc/provenance",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "enum": [
+        "wf-def/1"
+      ]
+    },
+    "name": {
+      "type": "string",
+      "description": "注册名（kebab-case）"
+    },
+    "whenToUse": {
+      "type": "string"
+    },
+    "matchKeywords": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "description": {
+      "type": "string"
+    },
+    "args": {
+      "type": "object"
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "seat": {
+            "type": "string"
+          },
+          "schema": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "input": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "fanout": {
+            "type": "object",
+            "properties": {
+              "from": {
+                "type": "string"
+              },
+              "by": {
+                "type": "string"
+              },
+              "item": {
+                "type": "object"
+              },
+              "collect": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "from",
+              "by"
+            ]
+          },
+          "write": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "durationMs": {
+            "type": "integer"
+          },
+          "concurrency": {
+            "type": "integer"
+          },
+          "slots": {
+            "type": "integer"
+          },
+          "workflow": {
+            "type": "string"
+          },
+          "args": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    "qc": {
+      "type": "object",
+      "properties": {
+        "seat": {
+          "type": "string"
+        },
+        "maxIterations": {
+          "type": "integer"
+        },
+        "criteria": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "seat",
+        "maxIterations",
+        "criteria"
+      ]
+    },
+    "budgetRequest": {
+      "type": "object",
+      "properties": {
+        "maxAgents": {
+          "type": "integer"
+        },
+        "maxParallel": {
+          "type": "integer"
+        },
+        "durationMs": {
+          "type": "integer"
+        },
+        "rateTokensPerSecond": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "maxAgents",
+        "maxParallel",
+        "durationMs",
+        "rateTokensPerSecond"
+      ]
+    },
+    "backgroundPointers": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "properties": {
+        "judgeRunId": {
+          "type": "string"
+        },
+        "judgeTemplate": {
+          "type": "string"
+        },
+        "depth": {
+          "type": "integer"
+        },
+        "derivedAt": {
+          "type": "string"
+        },
+        "bySeat": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "judgeRunId",
+        "judgeTemplate",
+        "depth",
+        "derivedAt",
+        "bySeat"
+      ]
+    },
+    "riskNotes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "name",
+    "whenToUse",
+    "matchKeywords",
+    "steps",
+    "qc",
+    "budgetRequest",
+    "provenance"
+  ],
+  "title": "WORKFLOW_DEF"
+}

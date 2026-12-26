@@ -1,0 +1,44 @@
+# 第三方来源与许可声明
+
+本文件适用于本目录的软件包 `@howardsong/xx-style-agents`（M9 子代理预设编译）。
+
+Copyright 2026 xx-style contributors
+
+本包文本按 Apache License 2.0 授权（许可全文见同目录 `LICENSE`，与同族入口包 `@howardsong/xx-style-facade` 的 `LICENSE` 内容相同）。本文件依 Apache License 2.0 第 4(d) 条列明来源与致谢，随包分发。本包为独立开源项目，与所适配的任何外部工具及其权利方均无关联，也未获其认可或授权。
+
+## 一、逐文件来源表
+
+| 文件 | 来源 | 形态 |
+| :--- | :--- | :--- |
+| `package.json` | 本项目 | 包清单 |
+| `src/builtin/agents.js` | 本项目 | 源码 |
+| `src/child/prompt.js` | 本项目 | 源码 |
+| `src/child/tools.js` | 本项目 | 源码 |
+| `src/compile.js` | 本项目 | 源码 |
+| `src/home.mjs` | 本项目 | 源码 |
+| `src/index.js` | 本项目 | 源码 |
+| `src/killswitch.mjs` | 本项目 | 源码 |
+| `src/load.js` | 本项目 | 源码 |
+| `agents/architect.md` | 本项目 | 提示词文本 |
+| `agents/auditor.md` | 本项目 | 提示词文本 |
+| `agents/debugger.md` | 本项目 | 提示词文本 |
+| `agents/dispatcher.md` | 本项目 | 提示词文本 |
+| `agents/implementer.md` | 本项目 | 提示词文本 |
+| `agents/preflight.md` | 本项目 | 提示词文本 |
+| `agents/reqmanager.md` | 本项目 | 提示词文本 |
+| `agents/reviewer.md` | 本项目 | 提示词文本 |
+| `agents/scout.md` | 本项目 | 提示词文本 |
+| `agents/tester.md` | 本项目 | 提示词文本 |
+| `agents/techwriter.md` | 本项目 | 提示词文本 |
+| `LICENSE` | 标准许可文本 | Apache License 2.0 文本 |
+| `README.md` | 本项目 | 文档 |
+
+> 上表覆盖本包随附分发的文件。仓库内的 `tests/` 目录是测试代码，不随包分发。
+
+## 二、Apache License 2.0 §4(d) 声明
+
+本文件依 Apache License 2.0 第 4(d) 条随包分发。
+
+## 三、声明
+
+本文件内容仅供参考，不修改 `LICENSE` 的条款。

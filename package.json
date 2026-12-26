@@ -1,0 +1,27 @@
+{
+  "name": "@howardsong/xx",
+  "version": "1.0.0",
+  "private": true,
+  "description": "xx-style 插件族工作区：汇集配置读取、权限判定、hooks 适配、记忆注入、输出样式、子代理预设、MCP、工具补齐与工作流等子包的源码。",
+  "license": "Apache-2.0",
+  "type": "module",
+  "packageManager": "pnpm@12.21.0",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {},
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hrsong/xx-style.git"
+  },
+  "homepage": "https://github.com/hrsong/xx-style#readme",
+  "bugs": "https://github.com/hrsong/xx-style/issues",
+  "author": "hrsong",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "plugin-bundle",
+    "agent-harness",
+    "configuration"
+  ]
+}

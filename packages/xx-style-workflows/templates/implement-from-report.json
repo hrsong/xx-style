@@ -1,0 +1,31 @@
+{
+  "name": "implement-from-report",
+  "description": "实现链：实现席按已拍板的调查/方案报告改码（写域=可改路径集合）→ 验收席只跑不改 → 程序内建信封收口",
+  "whenToUse": "任务是拿到调查/方案报告、要改代码时（报告由 research-review 等调查链产出，用户已对方案拍板——明确选了或确认了某方案；只否掉某方案不算拍板）：实现 → 验收 → 程序收口。用户已对方案拍板即视为许可，不再问要不要开始；只有任何假设下工作会变废时才问。args 必填 task（任务一句话）与 reportPath（报告路径，也可写 reportFile）；paths 可省（实现席可改路径集合，缺省 src/）。",
+  "matchKeywords": ["实现", "改码", "implement", "fix"],
+  "required": ["task", "reportPath"],
+  "requireExisting": ["reportPath"],
+  "argAliases": { "reportFile": "reportPath" },
+  "args": { "task": "", "reportPath": "", "reportFile": "", "paths": ["src/"] },
+  "retry": { "max": 1, "on": "verify", "backTo": "implement" },
+  "steps": [
+    {
+      "id": "implement",
+      "seat": "xx/implementer",
+      "schema": "IMPL_RESULT",
+      "edit": ["{paths}"],
+      "prompt": "你是实现席（改码步，写域=可改路径集合：{paths}；写域外的文件不碰，要改写域外的先写进 unresolved 回报，不要自己扩域）。任务：{task}。\n背景指针：{reportPath}（调查/方案报告，先读完再动手；用户已对方案拍板，按报告里被选中的方案实现，被否的方案不做）。用户否掉某方案 ≠ 拍板其余方案；实现许可 = 用户明确选了/确认了某方案，否则按调查处理。\n验收席：xx/tester（独立席，你交回后由它复跑核验；你不给自己发 PASS）。\n只做报告点名范围内的改动；改完跑相关测试，如实写 selfTest（只算自测）。\n按 schema 回 IMPL_RESULT：必须调用 structured_output 工具提交对象，只把 JSON 写在正文里不算交付。"
+    },
+    {
+      "id": "verify",
+      "seat": "xx/tester",
+      "schema": "VERDICT",
+      "input": ["implement"],
+      "prompt": "你是验收席（独立于实现者；只跑不改：不写盘、不 edit 源码、不删东西、不再派子席）。任务：{task}。\n背景指针：报告 {reportPath}；改动文件清单（实现席回报，已校验 JSON）：{input:implement}。\n逐项核对：①改动文件清单与实际改动是否一致、有没有越出报告点名范围 ②报告选中方案的每一条要求是否落实 ③相关测试是否真的通过（自己跑，看退出码与输出，不采信实现席的 selfTest）。每项检查一个 claimId（写检查项名）。\n按 schema 回 {verdict:'PASS'|'FAIL', reasons:[{claimId, verdict, note}]}；note 写证据指针（命令与退出码、文件:行）。"
+    },
+    {
+      "id": "settle",
+      "builtin": "settle"
+    }
+  ]
+}

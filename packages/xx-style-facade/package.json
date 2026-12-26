@@ -1,0 +1,77 @@
+{
+  "name": "@howardsong/xx-style-facade",
+  "version": "1.1.0",
+  "type": "module",
+  "description": "XX_STYLE 插件族 入口件 facade：killswitch 双闸（服务闸消费优先、缺席才自建 + 标志文件直通，三态四格）+ 全族注册编排与依赖校验（显式告警不静默）+ 族状态 HTTP 端点 + 防腐烂注入段（opt-in，与 核心包 的 mainline/issues/goals 段冲突时默认关闭）。",
+  "main": "src/index.mjs",
+  "exports": {
+    ".": "./src/index.mjs",
+    "./killswitch": "./src/killswitch.mjs",
+    "./family": "./src/family.mjs",
+    "./status": "./src/status.mjs",
+    "./api": "./src/api.mjs",
+    "./client": "./src/client.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src/",
+    "README.md",
+    "README.en.md",
+    "LICENSE",
+    "xx-style.bundle.yml",
+    "NOTICE",
+    "COMPAT.md",
+    "ROLLBACK.md"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "xx-style.bundle.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "slots",
+        "sessions"
+      ]
+    }
+  },
+  "dependencies": {
+    "@howardsong/xx-style-settings": "workspace:*",
+    "@howardsong/xx-style-permissions": "workspace:*",
+    "@howardsong/xx-style-commands-skills": "workspace:*",
+    "@howardsong/xx-style-hooks-compat": "workspace:*",
+    "@howardsong/xx-style-memory": "workspace:*",
+    "@howardsong/xx-style-output-styles": "workspace:*",
+    "@howardsong/xx-style-agents": "workspace:*",
+    "@howardsong/xx-style-tools-extras": "workspace:*",
+    "@howardsong/xx-style-mcp": "workspace:*",
+    "@howardsong/xx-style": "workspace:*",
+    "@howardsong/xx-style-workflows": "workspace:*"
+  },
+  "bundleDependencies": [
+    "@howardsong/xx-style-settings",
+    "@howardsong/xx-style-permissions",
+    "@howardsong/xx-style-commands-skills",
+    "@howardsong/xx-style-hooks-compat",
+    "@howardsong/xx-style-memory",
+    "@howardsong/xx-style-output-styles",
+    "@howardsong/xx-style-agents",
+    "@howardsong/xx-style-tools-extras",
+    "@howardsong/xx-style-mcp",
+    "@howardsong/xx-style",
+    "@howardsong/xx-style-workflows"
+  ],
+  "scripts": {
+    "prepack": "node -e \"const fs=require('fs'),path=require('path'); const root=process.cwd(); /* 暂存清单取自本包 bundleDependencies，暂存范围取各子包自己的 files 字段，不另写一份清单。 */ /* 命令行里不能有反斜杠：经 cmd.exe 传给 node 时两个反斜杠会被并成一个，正则写法会散架，所以下面不用正则。 */ const names=JSON.parse(fs.readFileSync(path.join(root,'package.json'),'utf8')).bundleDependencies||[]; const isLink=(p)=>{try{return fs.lstatSync(p).isSymbolicLink();}catch{return false;}}; const sameFile=(s,d)=>{try{const a=fs.statSync(s),b=fs.statSync(d);if(a.dev!==b.dev)return false;return a.ino===b.ino;}catch{return false;}}; /* 目标已是源本身（workspace 布局下 node_modules 里是指向兄弟包的目录联接，或与源是同一文件）时，拷贝就是自拷贝，跳过。 */ const stage=(s,d)=>{if(isLink(d)||sameFile(s,d))return false;fs.mkdirSync(path.dirname(d),{recursive:true});fs.cpSync(s,d,{recursive:true,force:true});return true;}; const lost=[];let copied=0,inPlace=0; for(const name of names){ const short=name.slice(name.lastIndexOf('/')+1); const src=path.resolve(root,'..',short),destDir=path.join(root,'node_modules',name); if(!fs.existsSync(path.join(src,'package.json'))){lost.push(short);continue;} const files=JSON.parse(fs.readFileSync(path.join(src,'package.json'),'utf8')).files; /* 没写 files 时 npm 整包收，这里同样整包暂存（不含 node_modules）。 */ const list=Array.isArray(files)?files.map((f)=>String(f).split('/').filter(Boolean).join('/')):fs.readdirSync(src).filter((f)=>f!=='node_modules'); let did=false; /* tests/ 不进 tgz（既定口径）：files 里列了也跳过。package.json 必带，读捆绑包要用。 */ for(const f of ['package.json',...list]){if(f.charCodeAt(0)===33||f.split('/')[0]==='tests')continue;const s=path.join(src,f);if(!fs.existsSync(s))continue;if(stage(s,path.join(destDir,f)))did=true;} if(did)copied++;else inPlace++; } if(lost.length){console.error('[prepack] missing sibling packages: '+lost.join(','));process.exit(1);} console.log('[prepack] staged '+copied+' packages for bundledDependencies, '+inPlace+' already in place');\""
+  },
+  "engines": {
+    "node": ">=20",
+    "dsh": ">=0.2.2-rc.5 <0.4.0-0"
+  },
+  "license": "Apache-2.0",
+  "repository": {"type":"git","url":"git+https://github.com/hrsong/xx-style.git","directory":"packages/xx-style-facade"},
+  "homepage": "https://github.com/hrsong/xx-style#readme",
+  "bugs": "https://github.com/hrsong/xx-style/issues",
+  "author": "hrsong",
+  "keywords": ["dsh","dsh-plugin","plugin-bundle","agent-harness","configuration"]
+}

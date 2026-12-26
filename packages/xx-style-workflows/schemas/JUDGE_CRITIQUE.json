@@ -1,0 +1,58 @@
+{
+  "description": "对抗席回报（judge-and-derive 第 3 步）：逐方案判定与问题、选中方案、必须修项",
+  "type": "object",
+  "properties": {
+    "verdicts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "angle": {
+            "type": "string"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string"
+                },
+                "detail": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "kind",
+                "detail"
+              ]
+            }
+          }
+        },
+        "required": [
+          "angle",
+          "ok",
+          "issues"
+        ]
+      }
+    },
+    "pick": {
+      "type": "string"
+    },
+    "requiredFixes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "verdicts",
+    "pick",
+    "requiredFixes"
+  ],
+  "title": "JUDGE_CRITIQUE"
+}

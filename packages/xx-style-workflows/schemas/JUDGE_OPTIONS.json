@@ -1,0 +1,32 @@
+{
+  "description": "方案席回报（judge-and-derive 第 2 步，每角度一席）：角度、候选 WORKFLOW_DEF 草案、假设、风险",
+  "type": "object",
+  "properties": {
+    "angle": {
+      "type": "string"
+    },
+    "workflow": {
+      "type": "object",
+      "description": "候选 WORKFLOW_DEF 草案（字段同 WORKFLOW_DEF schema）"
+    },
+    "assumptions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "risks": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "angle",
+    "workflow",
+    "assumptions",
+    "risks"
+  ],
+  "title": "JUDGE_OPTIONS"
+}

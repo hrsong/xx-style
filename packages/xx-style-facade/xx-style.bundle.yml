@@ -1,0 +1,8 @@
+# xx-style 族入场层（dsh.bundle.patch）：装入 @howardsong/xx-style-facade 一行。
+# 形态照 DSH 官方 bundle（packages/experimental/*-bundle/cordis.patch.yml）：
+#   顶层为 patch 操作数组，insert 项 = { id, name, config? }。
+# facade 自身按 FAMILY 清单装载族内十个模块（十一个子包经 bundleDependencies 随本包分发；
+# @howardsong/xx-style-workflows 自带独立层声明、不在 FAMILY 内），因此这一层只登记 facade，不逐包登记。
+- insert:
+    - id: xx-style-facade
+      name: '@howardsong/xx-style-facade'

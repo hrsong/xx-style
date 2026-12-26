@@ -1,0 +1,43 @@
+{
+  "description": "评审席回报：总判定 + 逐条理由（每条指回报告的 file:line 与 claimId）",
+  "type": "object",
+  "properties": {
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "PASS",
+        "FAIL"
+      ]
+    },
+    "reasons": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "claimId": {
+            "type": "string"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "PASS",
+              "FAIL"
+            ]
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "claimId",
+          "verdict"
+        ]
+      }
+    }
+  },
+  "required": [
+    "verdict",
+    "reasons"
+  ],
+  "title": "VERDICT"
+}

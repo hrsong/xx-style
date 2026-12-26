@@ -1,0 +1,34 @@
+{
+  "description": "实现席（改码步）回报：一句话说明做了什么、改动文件清单、没做的与原因。正文不进回报。",
+  "type": "object",
+  "properties": {
+    "summary": {
+      "type": "string",
+      "description": "一句话：按报告的哪个方案改了什么"
+    },
+    "changedFiles": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "改动/新建的文件路径（相对仓库根）"
+    },
+    "selfTest": {
+      "type": "string",
+      "description": "自己跑过的测试与结果（只算自测，不算通过）"
+    },
+    "unresolved": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "没做的部分及原因、需要调度席或用户决定的事"
+    }
+  },
+  "required": [
+    "summary",
+    "changedFiles",
+    "unresolved"
+  ],
+  "title": "IMPL_RESULT"
+}

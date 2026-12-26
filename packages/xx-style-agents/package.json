@@ -1,0 +1,35 @@
+{
+  "name": "@howardsong/xx-style-agents",
+  "version": "1.1.0",
+  "private": true,
+  "type": "module",
+  "description": "XX_STYLE 插件族 agent 类型对齐：扫描 兼容配置目录/agents/*.md（兼容格式）编译为 DSH AgentPreset（system prompt + tools scope 白名单 + model）。权限只收紧不放宽（取交集原语）；只读席四层只读强制（继承取严/allowlist 排写/分类器近似/prompt 兜底）。依赖 @howardsong/xx-style-settings（软依赖）；不做自动记忆启发式与 agentMemory（backlog 候裁）。",
+  "main": "src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./child-prompt": "./src/child/prompt.js",
+    "./child-tools": "./src/child/tools.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src/",
+    "agents/",
+    "LICENSE",
+    "README.md",
+    "NOTICE"
+  ],
+  "scripts": {},
+  "engines": {
+    "node": ">=20",
+    "dsh": ">=0.2.2-rc.5 <0.4.0-0"
+  },
+  "license": "Apache-2.0",
+  "devDependencies": {
+    "@howardsong/xx-style": "workspace:*"
+  },
+  "repository": {"type":"git","url":"git+https://github.com/hrsong/xx-style.git","directory":"packages/xx-style-agents"},
+  "homepage": "https://github.com/hrsong/xx-style#readme",
+  "bugs": "https://github.com/hrsong/xx-style/issues",
+  "author": "hrsong",
+  "keywords": ["dsh","dsh-plugin","subagents","agent-presets","tool-permissions"]
+}

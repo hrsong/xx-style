@@ -1,0 +1,29 @@
+{
+    "name":  "@howardsong/xx-style-hooks-compat",
+    "version":  "1.1.0",
+    "private":  true,
+    "type":  "module",
+    "description":  "XX_STYLE 插件族 hooks 协议适配器：把兼容风格的 shell 子进程 hook 协议（settings.json hooks 键 → spawn 子进程 stdin/stdout JSON → 退出码三态）适配为 DSH 进程内监听器。一期承载 3.2 真值表 9 类事件 × command 型 hook 本体；依赖 @howardsong/xx-style-settings 的 loadCompatConfig(workdir)。",
+    "main":  "src/index.mjs",
+    "exports":  {
+                    ".":  "./src/index.mjs",
+                    "./package.json":  "./package.json"
+                },
+    "files":  [
+                  "src/",
+                  "LICENSE",
+                  "README.md",
+                  "NOTICE"
+              ],
+    "scripts": {},
+    "engines":  {
+                    "node":  "\u003e=20",
+                    "dsh":  ">=0.2.2-rc.5 <0.4.0-0"
+                },
+    "license":  "Apache-2.0",
+  "repository": {"type":"git","url":"git+https://github.com/hrsong/xx-style.git","directory":"packages/xx-style-hooks-compat"},
+  "homepage": "https://github.com/hrsong/xx-style#readme",
+  "bugs": "https://github.com/hrsong/xx-style/issues",
+  "author": "hrsong",
+  "keywords": ["dsh","dsh-plugin","hooks","compatibility"]
+}
