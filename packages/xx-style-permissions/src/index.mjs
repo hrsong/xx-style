@@ -67,6 +67,7 @@ import {
   createReadBeforeWrite, isRbwWriteToolName, SUBAGENT_TOOL_RE, extractPointerSpans, isUrlPointer, looksLikePath,
   pointerCandidates, resolvePointerPath, isBareSpacedFilePointer,
   readBeforeWriteDenyReason, pointerMissingDenyReason,
+  isRbwShellToolName, isReadOnlyShellCommand,
 } from './read-before-write.mjs'
 // 文档写盘闸：①产品仓不写开发叙述（词表由使用者 docGuard.words 提供，不预置） ②永久文档写权=用户与主会话
 // （子席只读，doc-write-grant 显式授权放行）。判定抛错→放行+warn（永不阻塞）。词表形态、清单解析与边界见 ./doc-guard.mjs 头注。
@@ -324,11 +325,19 @@ export function apply(ctx, config = {}) {
     }
     // —— 写前必读守卫：先于规则引擎——清单态与规则表无关 ——
     // 判据=写面工具（含 shell）∧ 本会话必读清单非空 ∧ 清单里一条都没 read。无清单不拦。
+    // 例外：pwsh/bash 的命令文本可判为只读查询（isReadOnlyShellCommand：git status/diff/log/show/grep、ls、cat、
+    // Get-ChildItem、Get-Content 等，且无重定向/管道/链式执行）→ 不产生写入，放行（只读验收席不再被逼先读无关 README）。
     if (isRbwWriteToolName(exec?.name)) {
-      const r = readBeforeWrite.checkWrite(sidOfExec())
-      if (r.unread.length && r.read.length === 0 && disciplineFor(workdir).readBeforeWrite) {
-        log({ kind: 'read-before-write-deny', tool: exec?.name, sessionId: sidOfExec(), unread: r.unread })
-        return { kind: 'deny', reason: readBeforeWriteDenyReason(r.unread, r.read) }
+      const args = exec?.arguments ?? {}
+      const readOnlyShell = isRbwShellToolName(exec?.name) && isReadOnlyShellCommand(args.command ?? args.script)
+      if (readOnlyShell) {
+        log({ kind: 'read-before-write-pass-readonly-shell', tool: exec?.name, sessionId: sidOfExec() })
+      } else {
+        const r = readBeforeWrite.checkWrite(sidOfExec())
+        if (r.unread.length && r.read.length === 0 && disciplineFor(workdir).readBeforeWrite) {
+          log({ kind: 'read-before-write-deny', tool: exec?.name, sessionId: sidOfExec(), unread: r.unread })
+          return { kind: 'deny', reason: readBeforeWriteDenyReason(r.unread, r.read) }
+        }
       }
     }
     // —— 文档写盘闸：先于规则引擎；判定抛错→放行+warn（永不阻塞） ——
