@@ -78,9 +78,18 @@ const READONLY_GIT_SUBCOMMANDS = new Set([
   'cat-file', 'blame', 'describe', 'shortlog', 'diff-tree', 'merge-base', 'name-rev', 'show-ref',
   'for-each-ref', 'check-ignore', 'count-objects', 'version',
 ])
-/** git 子命令里会落盘或起外部程序的参数：--output[=<file>] 写文件；--ext-diff / --textconv / --open-files-in-pager 起外部程序；
- *  -O 含组合短选项（如 grep -nOevil、-On） */
-const GIT_WRITE_FLAG_RE = /^--output(?:=|$)|^--ext-diff$|^--textconv(?:=|$)|^--open-files-in-pager|^-[^-]*O/
+/** git 子命令里会落盘或起外部程序的参数（按前缀拒，覆盖 Git 长选项唯一缩写）：
+ *  --output[=<file>]（含 --out/--outp）写文件；--ext-diff（含 --ext…）/ --textconv（含 --textc…）/ --open-files-in-pager
+ *  （含 --open-files-in-page=、--open-files-in-p=、--open…）起外部程序；--filters（含 --fil…）走配置的 filter 外部驱动；
+ *  其余 --o* 除白名单 --oneline/--only-matching 外一律不认（拒 --o/--op/--out… 等缩写/歧义形态）；
+ *  短选项 -O 含组合形态（如 grep -nOevil、-On、-O）。 */
+const GIT_SAFE_O_FLAGS = new Set(['--oneline', '--only-matching'])
+function isDangerousGitFlag(t) {
+  if (/^-[^-]*O/.test(t)) return true
+  if (/^--(?:out|ext|textc|open|fil)/.test(t)) return true
+  if (t.startsWith('--o') && !GIT_SAFE_O_FLAGS.has(t)) return true
+  return false
+}
 /** 改变命令语义的 shell 元字符：链式执行、管道、重定向、变量/子表达式、反引号、脚本块、换行 */
 const SHELL_META_RE = /[;&|<>`$(){}\r\n]/
 
@@ -94,8 +103,10 @@ function normalizeCommandWord(tok) {
 
 /** git 命令文本是否只读：全局选项只认 -C <dir> / --no-pager / --no-optional-locks / --no-replace-objects / --literal-pathspecs。
  *  --git-dir= / --work-tree= 可把仓库/工作树指到任意目录，不认；-c / --config-env 等改配置的全局选项不认。
- *  文本判据堵不住的：仓库自身 .git/config 的 diff.external / textconv / core.pager / core.fsmonitor、环境变量
- *  GIT_EXTERNAL_DIFF / GIT_PAGER、git status 的 index 元数据刷新——这些由宿主沙箱/规则引擎兜底，只读放行只是省 token 的纪律捷径。 */
+ *  文本判据堵不住的（边界如实记）：仓库自身 .git/config 的 diff.external / textconv / core.pager / core.fsmonitor、
+ *  环境变量 GIT_EXTERNAL_DIFF / GIT_PAGER、git status 的 index 元数据刷新；-C <dir> 可把 git 指到任意仓库
+ *  （`git -C C:/Windows log -1` 仍判 true，任意外部仓的自有配置不读命令文本）。这些由宿主沙箱/规则引擎兜底，
+ *  只读放行只是省 token 的纪律捷径，不是安全授权。 */
 function isReadOnlyGit(tokens) {
   let i = 1
   while (i < tokens.length) {
@@ -108,13 +119,13 @@ function isReadOnlyGit(tokens) {
   }
   const sub = String(tokens[i] ?? '').toLowerCase()
   if (!READONLY_GIT_SUBCOMMANDS.has(sub)) return false
-  return !tokens.slice(i + 1).some((t) => GIT_WRITE_FLAG_RE.test(t))
+  return !tokens.slice(i + 1).some((t) => isDangerousGitFlag(t))
 }
 
 /**
  * pwsh/bash 命令文本能否判为只读查询（true → 写前必读闸放行；false/判不准 → 按写面拦）。
  * 判据刻意保守：整条命令不得含链式/管道/重定向/子表达式/反引号元字符；首个命令词在只读白名单内；
- *   命令词须为裸命令名（带路径一律判 false）；git 只认只读子命令并拒 --output/--ext-diff/--textconv/-O（含组合短选项）；
+ *   命令词须为裸命令名（带路径一律判 false）；git 只认只读子命令并拒 --out…/--ext…/--textc…/--open…/--fil…/其余 --o* 与 -O（含组合短选项与长选项缩写）；
  *   node/npm 只认 --version/-v；cmd /c 剥壳后再判；pwsh/powershell 嵌套不判只读。
  */
 export function isReadOnlyShellCommand(command) {
