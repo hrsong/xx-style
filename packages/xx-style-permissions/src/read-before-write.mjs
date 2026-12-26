@@ -33,8 +33,12 @@
  *       不做存在性核（核不到不拒）；不带引号的单词（「README.md」）→ 文件存在才入。
  *     裸词（如「见下文」）不入清单、不核、不拦。
  *   - 读过只认 read 工具；用 shell（Get-Content/cat）读不算——拒绝文案已指明用 read（一步可达）。
- *   - shell 写面按会话判（不解析命令文本），故 pwsh/bash 也在硬拦面；与派发窗口（不拦 shell）口径不同，
- *     因为本闸不需要判定「写到哪个文件」。
+ *   - shell 写面按会话判：pwsh/bash 在硬拦面，但命令文本可判为「只读查询」时放行（isReadOnlyShellCommand：
+ *     白名单命令 + 无链式/管道/重定向/子表达式元字符；git 只认只读子命令并拒 --output 等落盘参数）。
+ *     只读查询不产生写入，拦它只会逼只读验收席先读无关文件；判不准的 shell 仍按写面拦。
+ *     与派发窗口（不拦 shell）口径不同，因为本闸不需要判定「写到哪个文件」。
+ *   - isReadOnlyShellCommand 是命令文本分类，不是沙箱：仓库自身 git 配置里的外部 diff 驱动/文本转换、
+ *     白名单命令自身的落盘选项不在判据内——与任何 git 调用同一边界，写到别的路径另由宿主沙箱/规则引擎管。
  */
 
 import os from 'node:os'
@@ -43,14 +47,91 @@ import fs from 'node:fs'
 import { slashPath } from './rules.mjs'
 import { resolveUserHome } from './home.mjs'
 
-/** 本闸硬拦的写面工具（含 shell：判定是会话级，不需要解析命令文本） */
+/** 本闸硬拦的写面工具（含 shell：会话级判定；shell 里可判为只读查询的命令另经 isReadOnlyShellCommand 放行） */
 export const RBW_WRITE_TOOLS = ['write', 'edit', 'pwsh', 'bash', 'apply_patch', 'NotebookEdit']
+/** 写面里的 shell 工具名（只读命令分类只对这些工具生效） */
+export const RBW_SHELL_TOOLS = ['pwsh', 'bash', 'powershell', 'sh']
 export const RBW_READ_TOOL = 'read'
 /** 派席工具名（宿主 subagent；兼容 Agent/Task 别名） */
 export const SUBAGENT_TOOL_RE = /^(?:subagent|agent|task)$/i
 
 export function isRbwWriteToolName(name) {
   return RBW_WRITE_TOOLS.includes(String(name ?? ''))
+}
+
+export function isRbwShellToolName(name) {
+  return RBW_SHELL_TOOLS.includes(String(name ?? ''))
+}
+
+/** 只读查询命令白名单（小写裸命令名，不含路径/参数）：只读文件、列目录、查内容、算哈希。
+ *  rg 不入表：`rg --pre=COMMAND` 可执行任意程序（ripgrep 官方文档）；判不准的一律走写面拦。 */
+const READONLY_SHELL_COMMANDS = new Set([
+  'ls', 'dir', 'cat', 'stat', 'head', 'tail', 'wc', 'pwd', 'echo', 'grep', 'findstr',
+  'get-childitem', 'gci', 'get-content', 'get-item', 'get-filehash', 'get-location', 'test-path',
+  'select-string', 'measure-object',
+])
+/** git 只读子命令（最小集）。不入表：branch/tag/stash/config/remote/checkout/switch/reset/clean（可写）；
+ *  reflog（expire 可清 reflog）、fsck（--lost-found 写 .git/lost-found）、ls-remote（联网）、
+ *  diff-index/diff-files/whatchanged/verify-commit/verify-tag（可刷新元数据或起外部程序，宁保守）。内置名不可被 alias 覆盖。 */
+const READONLY_GIT_SUBCOMMANDS = new Set([
+  'status', 'diff', 'log', 'show', 'grep', 'rev-parse', 'rev-list', 'ls-files', 'ls-tree',
+  'cat-file', 'blame', 'describe', 'shortlog', 'diff-tree', 'merge-base', 'name-rev', 'show-ref',
+  'for-each-ref', 'check-ignore', 'count-objects', 'version',
+])
+/** git 子命令里会落盘或起外部程序的参数：--output[=<file>] 写文件；--ext-diff / --textconv / --open-files-in-pager 起外部程序；
+ *  -O 含组合短选项（如 grep -nOevil、-On） */
+const GIT_WRITE_FLAG_RE = /^--output(?:=|$)|^--ext-diff$|^--textconv(?:=|$)|^--open-files-in-pager|^-[^-]*O/
+/** 改变命令语义的 shell 元字符：链式执行、管道、重定向、变量/子表达式、反引号、脚本块、换行 */
+const SHELL_META_RE = /[;&|<>`$(){}\r\n]/
+
+/** 命令词只认裸命令名（可带 .exe 后缀）；带任何路径分隔符（C:/Temp/tools/git.exe、.\\rg.exe、/tmp/cat）一律不认——
+ *  不按 basename 认白名单，防任意路径同名可执行文件冒充只读命令。 */
+function normalizeCommandWord(tok) {
+  const s = String(tok ?? '').toLowerCase().replace(/\.exe$/, '')
+  if (!s || /[\\/]/.test(s)) return null
+  return s
+}
+
+/** git 命令文本是否只读：全局选项只认 -C <dir> / --no-pager / --no-optional-locks / --no-replace-objects / --literal-pathspecs。
+ *  --git-dir= / --work-tree= 可把仓库/工作树指到任意目录，不认；-c / --config-env 等改配置的全局选项不认。
+ *  文本判据堵不住的：仓库自身 .git/config 的 diff.external / textconv / core.pager / core.fsmonitor、环境变量
+ *  GIT_EXTERNAL_DIFF / GIT_PAGER、git status 的 index 元数据刷新——这些由宿主沙箱/规则引擎兜底，只读放行只是省 token 的纪律捷径。 */
+function isReadOnlyGit(tokens) {
+  let i = 1
+  while (i < tokens.length) {
+    const t = tokens[i]
+    if (t === '-C') { i += 2; continue }
+    if (t.startsWith('-C') && t.length > 2) { i += 1; continue }
+    if (t === '--no-pager' || t === '--no-optional-locks' || t === '--no-replace-objects' || t === '--literal-pathspecs') { i += 1; continue }
+    if (t.startsWith('-')) return false // -c / --config-env 等改配置的全局选项一律不认
+    break
+  }
+  const sub = String(tokens[i] ?? '').toLowerCase()
+  if (!READONLY_GIT_SUBCOMMANDS.has(sub)) return false
+  return !tokens.slice(i + 1).some((t) => GIT_WRITE_FLAG_RE.test(t))
+}
+
+/**
+ * pwsh/bash 命令文本能否判为只读查询（true → 写前必读闸放行；false/判不准 → 按写面拦）。
+ * 判据刻意保守：整条命令不得含链式/管道/重定向/子表达式/反引号元字符；首个命令词在只读白名单内；
+ *   命令词须为裸命令名（带路径一律判 false）；git 只认只读子命令并拒 --output/--ext-diff/--textconv/-O（含组合短选项）；
+ *   node/npm 只认 --version/-v；cmd /c 剥壳后再判；pwsh/powershell 嵌套不判只读。
+ */
+export function isReadOnlyShellCommand(command) {
+  const s = String(command ?? '').trim()
+  if (!s) return false
+  if (SHELL_META_RE.test(s)) return false
+  const tokens = s.split(/\s+/).filter(Boolean).map((t) => t.replace(/^['"]|['"]$/g, ''))
+  if (tokens.length === 0) return false
+  const cmd = normalizeCommandWord(tokens[0])
+  if (cmd === null) return false
+  const args = tokens.slice(1)
+  // cmd /c "<命令>"：剥掉外壳按同一判据再判（Windows 上原生 exe 常经 cmd /c 直跑）
+  if (cmd === 'cmd' && args.length >= 2 && /^\/c$/i.test(args[0])) return isReadOnlyShellCommand(args.slice(1).join(' '))
+  if (cmd === 'git') return isReadOnlyGit(tokens)
+  if (cmd === 'node' || cmd === 'npm') return args.length === 1 && /^(?:--version|-v)$/i.test(args[0])
+  if (cmd === 'pwsh' || cmd === 'powershell' || cmd === 'bash' || cmd === 'sh' || cmd === 'cmd') return false
+  return READONLY_SHELL_COMMANDS.has(cmd)
 }
 
 /**
