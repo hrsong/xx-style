@@ -1,6 +1,6 @@
 {
     "name":  "@howardsong/xx-style-settings",
-    "version":  "1.1.0",
+    "version": "1.1.1",
     "private":  true,
     "type":  "module",
     "description":  "XX_STYLE 插件族 配置基座：按所选配置档（compatDir：.agent_config / 兼容配置目录 / .zcode）读 settings 四层继承 + .mcp.json + 插件清单，产出归一化配置对象。导出契约 loadCompatConfig(workdir)。cordis 插件形态（apply 返回 disposer），不做 DSH 事件注册。",

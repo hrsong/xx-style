@@ -38,7 +38,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 
-export const RUNNER_VERSION = '1.1.0'
+export const RUNNER_VERSION = '1.1.1'
 export const RETRY_LIMIT = 1
 
 /** 相对 reportPath → 挂到工作流状态目录 stateDir/reports/<文件名>（不进会话工作区）。

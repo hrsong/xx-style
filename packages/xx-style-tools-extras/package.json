@@ -1,6 +1,6 @@
 {
   "name": "@howardsong/xx-style-tools-extras",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": true,
   "type": "module",
   "description": "XX_STYLE 插件族 工具补齐：补齐 DSH 缺、兼容风格工作流常用的工具（NotebookEdit/EnterWorktree/ExitWorktree/SendUserMessage(Brief)/Config/StructuredOutput；EnterPlanMode/ExitPlanMode 为候权限引擎接口位）。每工具带结构化副作用声明（sideEffectScope/readOnly/destructive/concurrentSafe，挂本包内部注册表）。不做：DSH 宿主已有工具（Read/Write/Edit/Bash/Glob/Grep/Web* 等）、REPL（不在本期范围，设计 3.1 裁定）、LSP（一期 backlog）、RemoteTrigger（范围外）。",

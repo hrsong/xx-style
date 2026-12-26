@@ -1,6 +1,6 @@
 {
   "name": "@howardsong/xx-style-mcp",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": true,
   "type": "module",
   "description": "XX_STYLE 插件族 MCP 客户端：stdio MCP client 全自实现（JSON-RPC 2.0 行分隔帧、initialize 握手、tools/list→ctx.tools.register、tools/call 转发、tools/list_changed 通知面、进程生命周期），server 表=配置基座的 mcp.servers + plugins[].manifest.mcpServers 合并。零外部依赖（Node ≥ 20，仅 node: 内置）。权威：MCP spec 2025-06-18（basic/transports、basic/lifecycle、server/tools）。不做（一期缺口）：SSE/HTTP/WS 传输、OAuth、elicitation、sampling、roots、resources、prompts。",

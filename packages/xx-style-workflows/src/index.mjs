@@ -479,7 +479,7 @@ export function defineWorkflowStatusTool({ status }) {
     },
   }
 }
-export const PLUGIN_VERSION = '1.1.0'
+export const PLUGIN_VERSION = '1.1.1'
 
 export function defineWorkflowApproveTool({ approve }) {
   return {

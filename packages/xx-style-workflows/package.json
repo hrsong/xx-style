@@ -1,6 +1,6 @@
 {
   "name": "@howardsong/xx-style-workflows",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": true,
   "type": "module",
   "description": "XX_STYLE 插件族工作流骨架：项目级检查点清单（仓库根 .xx-workflow.json，默认关）按会话事实（read 过没有、命令退出码是不是 0）判定步骤完成；记录模式零拦截，强制模式只对工作流写席开写域程序闸。带模板 runner 与宿主工具 workflow_run：调度席发一次「跑模板 X 参数 Y」，收回一个信封 {reportPath, summary3, verdict, exceptions}；子席由 runner 直传、回报按 schema 校验。独立急停 xx-style-workflows.disabled（同时看 xx-style.disabled）。只依赖宿主插件 API，不 import 族内其他包。",
