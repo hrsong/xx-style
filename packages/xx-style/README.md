@@ -31,7 +31,7 @@
 | `xx-style/goals` | -994 | 目标树（只注入 L3 本周目标 + L4 当下动作） |
 | `xx-style/closure-notice` | -996.2 | 本轮没留下证据、或留了但还没得到确认时的一次性提醒 |
 | `xx-style/askback` | -996.4 | 子代理遇拒绝时须回传原因（按会话注册） |
-| `xx-style/subagent-notes` | 60 | 子代理的 Notes 风格说明与环境信息块 |
+| `xx-style/subagent-notes` | 60 | 子代理的 Notes、验收子席专用纪律段（`VERIFIER_DISCIPLINE`，仅验收信号在场时追加）与环境信息块 |
 
 这些 order 数值固定，段落相对次序不变；段名前缀为 `xx-style/`。
 

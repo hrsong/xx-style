@@ -339,8 +339,8 @@ export function apply(ctx, rawConfig) {
   // 第三方测试规则段：冻结文本 INJECTION_TEXT 一字不动。
   addSection({ name: THIRD_PARTY_TEST_SECTION, order: THIRD_PARTY_TEST_ORDER, text: guard(THIRD_PARTY_TEST_TEXT) })
 
-  // 派发卫生段）：主会话限定渲染——子会话（header.parentSession
-  // 在场）返空串不注入（子席纪律由 executionDisciplineBlock 承载，两不越位）。
+  // 派发卫生段：主会话限定渲染——子会话（header.parentSession
+  // 在场）返空串不注入（子席纪律由 subagent-notes 承载，验收子席另追加 VERIFIER_DISCIPLINE，两不越位）。
   // guard 包装=急停命中时本段同停（与其余段相同）。末行仓库口径每轮按会话所在仓库现判。
   const renderDispatchHygiene = makeDispatchHygieneText(cfg)
   addSection({

@@ -8,7 +8,7 @@
  */
 import * as os from 'node:os'
 import path from 'node:path'
-import { SUBAGENT_NOTES } from './subagent-system.mjs'
+import { SUBAGENT_NOTES, VERIFIER_DISCIPLINE, isVerifierSubagent } from './subagent-system.mjs'
 
 export const SUBAGENT_NOTES_SECTION = 'xx-style/subagent-notes'
 const SECTION_ORDER = 60
@@ -44,7 +44,9 @@ export function wireSubagentNotes(ctx) {
       const header = context?.agent?.session?.header
       if (!header || !header.parentSession) return ''
       const cwd = context?.agent?.session?.cwd
-      return `${SUBAGENT_NOTES}\n\n${envBlock(cwd)}`
+      // 验收子席（descriptor.label/name 含 accept/verify/验收，或工单开头以验收身份自述）追加专用纪律段；其余子席零变化
+      const extra = isVerifierSubagent(context) ? `\n\n${VERIFIER_DISCIPLINE}` : ''
+      return `${SUBAGENT_NOTES}${extra}\n\n${envBlock(cwd)}`
     },
   }
   let dispose = null
