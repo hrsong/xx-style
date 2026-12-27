@@ -8,7 +8,7 @@
  *
  * 事件面=session/event（与 askback 同通道）。纯台账、零拦截、零猜测。
  *
- * P3 机制（进度询问「ETA 约定」）：
+ * ETA 约定事件机制（进度询问「ETA 约定」）：
  *   记四类约定事件（全部客观事实，零命令内容判定）：
  *     eta-initial / eta-revised / eta-check / progress-at-eta
  *   违约判定=（当前 ETA 到点）∧（无进展事件）——两客观事实合取，由台账消费方计算，本层只记事实。
@@ -103,7 +103,7 @@ export function wireTelemetry(ctx, { ledgerFile, enabled = true } = {}) {
           append({ ts: new Date(ts).toISOString(), kind: 'todo-call', sessionId: sid, tool: name, callId })
           return
         }
-        // P3 ETA 约定事件（工具名 eta；参数为结构化字段 kind/eta/from/progress，零内容猜测）
+        // ETA 约定事件（工具名 eta；参数为结构化字段 kind/eta/from/progress，零内容猜测）
         if (name === 'eta') {
           const kind = String(argsObj?.kind ?? argsObj?.type ?? '')
           const etaOk = (v) => {

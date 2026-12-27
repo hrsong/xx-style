@@ -45,10 +45,12 @@
  *   { loadConfig?, warn?, log?, knownTools?, sideEffectOf?, sectionOrder?,
  *     docGuard?: { enabled?, productRepo?, permanentWrite?, words? } }   // 文档写盘闸（缺省开；words 缺省无=①关闭）
  *
- * 审批面已摘除；保留 deny 规则面与派发窗口守卫：
- *   本包不再产 ask、不再自弹审批卡、不再记「始终允许」规则、不再写 settings.local.json。
- *   保留：显式 deny 规则面（engine）、bypass 包装词底线闸、派发窗口冻结守卫、
- *   plan 只读 restrict、宿主策略对齐、急停双闸。审批 UX 全部交回宿主原生机制。
+ * 审批面：本包不产 ask / 不自弹审批卡 / 不记「始终允许」规则 / 不写 settings.local.json（v1.0.2 起的形态不变）。
+ *   默认档自动许可：本包注册宿主审批 waterfall
+ *   `approval/request` 的应答者（prepend），只对白名单命令（WSL 只读/仅写工作区内、包管理器脚本、只读 HTTPS）
+ *   **显式带 sandbox_permissions+justification 的升级请求**返回 allowed-once（等价于用户在弹窗点了允许），
+ *   并在白名单命令被沙箱挡住时经 tools/post-execute 追加两步法重试提示。其余一律 next() 交宿主原生应答者。
+ *   策略/白名单/安全边界/审计见 ./auto-approve.mjs 头注；配置 autoApprove（缺省关，须显式开启）。
  */
 
 import path from 'node:path'
@@ -72,6 +74,13 @@ import {
 // 文档写盘闸：①产品仓不写开发叙述（词表由使用者 docGuard.words 提供，不预置） ②永久文档写权=用户与主会话
 // （子席只读，doc-write-grant 显式授权放行）。判定抛错→放行+warn（永不阻塞）。词表形态、清单解析与边界见 ./doc-guard.mjs 头注。
 import { createDocGuard, judgeDocGuard, DEFAULT_DOC_GUARD, isDocWriteTool } from './doc-guard.mjs'
+// 默认档自动许可：
+// 宿主审批 waterfall `approval/request` 的应答者（prepend 抢先于 Web 审批卡）+ 被拒后的两步法重试提示。
+// 判定面/安全边界/审计见 ./auto-approve.mjs 头注。审批面的「自动许可」仅限白名单命令；其余 next() 交宿主。
+import { randomUUID } from 'node:crypto'
+import {
+  autoApprovePolicyOf, appendAutoApproveAudit, classifyPwshForAutoApprove, detectAutoApproveHint, resultTextOf,
+} from './auto-approve.mjs'
 
 export const name = 'xx-style-permissions'
 // approval：宿主审批策略服务（内置恒在）——M3 必须读它才能不替宿主做决定。
@@ -262,7 +271,7 @@ export function apply(ctx, config = {}) {
       const t = isWriteToolName(exec?.name) ? writeTargetOf(exec?.arguments) : null
       if (sid != null && t) {
         const agentPreset = exec?.agent?.session?.header?.agentPreset ?? null
-        if (isReqmanagerLedgerExempt(t, agentPreset, sessionCwdOf(exec?.agent?.session))) {
+        if (isReqmanagerLedgerExempt(t, agentPreset, sessionCwdOf(exec?.agent?.session), exec?.agent?.session)) {
           log({ kind: 'dispatch-freeze-exempt', tool: exec?.name, sessionId: sid, target: t, agentPreset })
         } else {
           const w = dispatchWindow.checkWrite(sid, t)
@@ -385,6 +394,7 @@ export function apply(ctx, config = {}) {
     }
     if (decision) return decision // deny：拒绝路径不调 next
     noteRelease()                 // 放行路径：写面记入验收面
+    noteEscalation(exec, workdir) // 显式升级请求：记下 callId→命令，供 approval/request 应答者核白名单
     return next()                 // 放行路径：恰好一次 next()
   }
 
@@ -406,6 +416,160 @@ export function apply(ctx, config = {}) {
       return d === 'ask' || d === 'never' ? d : 'ask'
     } catch {
       return undefined
+    }
+  }
+
+  // ══════════ 默认档自动许可（autoApprove）：应答者 + 两步法提示 ══════════
+  /** 策略：settings.autoApprove > config.autoApprove > 缺省（DEFAULT_AUTO_APPROVE.enabled=false，默认关闭）。 */
+  function autoApproveFor(workdir) {
+    let settingsVal
+    try { settingsVal = loadConfig(workdir)?.settings?.autoApprove } catch { settingsVal = undefined }
+    return autoApprovePolicyOf(config.autoApprove, settingsVal)
+  }
+  /** 宿主沙箱档位（sandboxPolicy.resolve(session).mode）；服务缺席/抛错返回 undefined（=不自动许可，fail-closed）。 */
+  function sandboxModeOf(session) {
+    try {
+      const sp = ctx.get?.('sandboxPolicy')
+      if (!sp || typeof sp.resolve !== 'function') return undefined
+      const m = sp.resolve(session ? { session } : {})?.mode
+      return m === 'read-only' || m === 'workspace-write' || m === 'danger-full-access' ? m : undefined
+    } catch { return undefined }
+  }
+  /** 宿主审批策略（'ask' | 'never'）：session 覆盖 > 服务配置默认 > 'ask'。 */
+  function approvalPolicyOf(session) {
+    try {
+      const approval = ctx.get?.('approval')
+      if (!approval) return undefined
+      if (session && typeof approval.overrideOf === 'function') {
+        const o = approval.overrideOf(session)
+        if (o === 'ask' || o === 'never') return o
+      }
+      const d = approval.config?.policy
+      return d === 'ask' || d === 'never' ? d : undefined
+    } catch { return undefined }
+  }
+  // callId → 本次升级请求的上下文（pre-execute 时记；审批应答时按 callId 取回命令文本）
+  const pendingEscalations = new Map()
+  const ESCALATION_MAX = 500
+  /**
+   * 本次调用的有效工作目录：args.workdir 按会话 cwd 解析后必须仍在会话工作区内（含 .. 逃逸/绝对路径指向区外均拒）。
+   * 返回 null = 不在会话工作区内 → 自动许可不提示、不记录、不认领（args.workdir 是模型可控参数，不能当判定根）。
+   */
+  function effectiveWorkdirInsideSession(session, argsWorkdir) {
+    const cwd = sessionCwdOf(session)
+    if (typeof cwd !== 'string' || cwd === '') return null
+    const eff = path.resolve(cwd, typeof argsWorkdir === 'string' && argsWorkdir !== '' ? argsWorkdir : '.')
+    const rel = path.relative(path.resolve(cwd), eff)
+    if (rel === '..' || rel.startsWith(`..${path.sep}`) || path.isAbsolute(rel)) return null
+    return eff
+  }
+  function noteEscalation(exec, workdir) {
+    try {
+      if (exec?.name !== 'pwsh') return
+      const a = exec?.arguments ?? {}
+      if (a.sandbox_permissions !== 'danger-full-access') return
+      if (typeof a.justification !== 'string' || a.justification.trim() === '') return
+      if (typeof a.command !== 'string' || a.command.trim() === '') return
+      const callId = exec?.callId
+      if (callId === undefined || callId === null) return
+      const session = exec?.agent?.session
+      const effWorkdir = effectiveWorkdirInsideSession(session, a.workdir)
+      if (effWorkdir === null) { log({ kind: 'auto-approve-skip', reason: 'workdir-outside-session', tool: exec.name, callId: String(callId) }); return }
+      if (pendingEscalations.size >= ESCALATION_MAX) pendingEscalations.delete(pendingEscalations.keys().next().value)
+      pendingEscalations.set(String(callId), {
+        tool: exec.name, command: a.command, workdir: effWorkdir, mode: sandboxModeOf(session),
+        sessionId: session?.id ?? session?.sessionId ?? null, justification: a.justification.trim(),
+      })
+    } catch { /* 记录失败=不自动许可（审批应答时查不到即 next） */ }
+  }
+
+  /**
+   * 宿主审批 waterfall `approval/request` 的应答者（prepend：排在最外层，先于 Web 审批卡转发/回退）。
+   * 只认「pwsh 的 sandbox 升级请求 + 默认档 workspace-write + 审批策略 ask + 命中白名单」；其余一律 next()。
+   * 返回 'allowed-once' 即宿主的一次性授权（只对这一次调用生效）；审计写失败也 next()（fail-closed）。
+   */
+  async function onApprovalRequest(req, next) {
+    let rec = null
+    let callKey = null
+    try {
+      if (!enabled()) return next()
+      if (!req || typeof req !== 'object') return next()
+      if (req.toolName !== 'pwsh') return next()
+      // 只认 pwsh 本机升级形态（escalation.ts:249-258）；带 ` on <host>` 的远程请求不认领
+      if (typeof req.reason !== 'string' || !/^escalate sandbox to danger-full-access: /.test(req.reason)) return next()
+      callKey = req.callId !== undefined && req.callId !== null ? String(req.callId) : null
+      rec = callKey !== null ? pendingEscalations.get(callKey) : undefined
+      if (!rec) return next()
+      const session = req.agent?.session
+      // 请求必须来自记录时的同一会话
+      const reqSessionId = session?.id ?? session?.sessionId ?? null
+      if (rec.sessionId === null || reqSessionId === null || String(reqSessionId) !== String(rec.sessionId)) {
+        log({ kind: 'auto-approve-skip', reason: 'session-mismatch', callId: callKey })
+        return next()
+      }
+      const policy = autoApproveFor(rec.workdir)
+      if (!policy.enabled) { log({ kind: 'auto-approve-skip', reason: 'disabled', callId: callKey }); return next() }
+      // 只读档/完全权限档/档位变动中一律不自动许可
+      const liveMode = sandboxModeOf(session)
+      if (rec.mode !== 'workspace-write' || liveMode !== 'workspace-write') { log({ kind: 'auto-approve-skip', reason: 'mode', mode: rec.mode, liveMode, callId: callKey }); return next() }
+      if (approvalPolicyOf(session) !== 'ask') { log({ kind: 'auto-approve-skip', reason: 'policy', callId: callKey }); return next() }
+      const c = classifyPwshForAutoApprove({ command: rec.command, workdir: rec.workdir, policy })
+      if (!c.allow) { log({ kind: 'auto-approve-skip', reason: c.reason, callId: callKey }); return next() }
+      const row = {
+        ts: new Date().toISOString(), kind: 'xx-style-auto-approve', decision: 'allowed-once',
+        tool: rec.tool, category: c.category, rule: c.reason,
+        standingMode: rec.mode, escalatedTo: 'danger-full-access', approvalPolicy: 'ask',
+        sessionId: rec.sessionId ?? session?.id ?? null, callId: callKey, workdir: rec.workdir,
+        justification: rec.justification, command: rec.command.length > 600 ? `${rec.command.slice(0, 600)}…` : rec.command,
+      }
+      try {
+        appendAutoApproveAudit(policy.auditFile, row)
+      } catch (err) {
+        warn(`xx-style-permissions: 自动许可审计写入失败（${err?.message ?? err}）——不自动许可，交宿主原生审批`)
+        log({ kind: 'auto-approve-skip', reason: 'audit-write-failed', callId: callKey })
+        return next()
+      }
+      log({ kind: 'auto-approve-allow', category: c.category, rule: c.reason, callId: callKey, sessionId: row.sessionId })
+      return 'allowed-once'
+    } catch (err) {
+      warn(`xx-style-permissions: 自动许可判定抛错（${err?.message ?? err}）——交宿主原生审批`)
+      try { return next() } catch { return 'unavailable' }
+    } finally {
+      if (callKey !== null) pendingEscalations.delete(callKey)
+    }
+  }
+
+  /**
+   * tools/post-execute：默认档下命中白名单的命令被沙箱挡住时，追加一条「两步法」提示（additionalContexts），
+   * 告诉模型原样重试一次并带 sandbox_permissions + justification——那次升级请求会被上面的应答者自动许可。
+   * 只 enrich，不改变裁决；不命中/非默认档/已有 additionalContexts 冲突时原样返回 downstream。
+   */
+  async function onPostExecute(exec, result, next) {
+    const downstream = await next()
+    try {
+      if (!enabled()) return downstream
+      if (!downstream || downstream.kind !== 'accept') return downstream
+      if (exec?.name !== 'pwsh') return downstream
+      const args = exec?.arguments ?? {}
+      if (args.sandbox_permissions !== undefined || typeof args.command !== 'string') return downstream
+      const session = exec?.agent?.session
+      if (sandboxModeOf(session) !== 'workspace-write') return downstream
+      const workdir = effectiveWorkdirInsideSession(session, args.workdir)
+      if (workdir === null) return downstream // args.workdir 指向会话工作区外：不提示
+      const policy = autoApproveFor(workdir)
+      const hint = detectAutoApproveHint({ command: args.command, workdir, policy, standingMode: 'workspace-write', text: resultTextOf(result) })
+      if (!hint) return downstream
+      const msg = {
+        id: randomUUID(),
+        role: 'user',
+        content: [{ type: 'text', text: hint.text }],
+        source: { kind: 'xx-style-auto-approve', form: 'notice', summary: `沙箱拒绝重试提示：${hint.blocker}` },
+      }
+      log({ kind: 'auto-approve-hint', blocker: hint.blocker, category: hint.category, callId: exec?.callId ?? null })
+      return { ...downstream, additionalContexts: [...(Array.isArray(downstream.additionalContexts) ? downstream.additionalContexts : []), msg] }
+    } catch (err) {
+      warn(`xx-style-permissions: 自动许可重试提示判定抛错（${err?.message ?? err}）——忽略提示，原样返回结果`)
+      return downstream
     }
   }
 
@@ -439,6 +603,9 @@ export function apply(ctx, config = {}) {
     warn('xx-style-permissions: killswitch 命中（hooksKillswitch.isDisabled=true）——判定面按急停直通：监听器照常注册（不撤销），删除标记后同会话下一次工具调用即恢复判定；命中期不注册 plan 可见性 restrict，删除标记后首次调用补注册（均无需重载插件）')
   }
   tryOn('tools/pre-execute', onPreExecute)
+  // —— 自动许可：宿主审批 waterfall 应答者（prepend，最先拿到请求）+ 被拒后两步法提示 ——
+  tryOn('approval/request', onApprovalRequest, true)
+  tryOn('tools/post-execute', onPostExecute)
   // —— 派发窗口事件订阅：窗口开=agent/created（带 parentSession 的子席注册）；
   // 窗口关=agent/disposed + subagent/end 双订阅（单一事件不可靠）；
   // 兜底=session/disposed 整键清理。泄漏面（事件全丢）由 deny 文案给出 interrupt_agent 解法。——
@@ -505,6 +672,8 @@ export function apply(ctx, config = {}) {
     /** 文档写盘闸观察面（测试/总装）：{ grants:[[sessionId,[路径]]] } */
     docGuardSnapshot: () => docGrants.snapshot(),
     docGuardJudge: (call, st = {}) => judgeDocGuard({ name: call?.name, args: call?.arguments, cwd: st.workdir ?? process.cwd(), session: st.session, docGuard: docGuardFor(st.workdir), grants: docGrants, warn: config.warn }),
+    /** 自动许可观察面（测试/诊断）：当前生效策略（不暴露内部状态） */
+    autoApprovePolicy: (workdir) => autoApproveFor(workdir ?? config.workdir ?? process.cwd()),
   })
 
   return () => {

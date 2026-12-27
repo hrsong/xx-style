@@ -267,7 +267,7 @@ export function wireSubagentAskback(ctx, { ledgerFile, enabled = true, gate, den
     // 洞1：无 tool/result deny 记录时，用 lastAssistantMessage 的 deny 语义词做降级回传（插件可读，不丢被拒）。
     // 降级只认两种情形：①本 run 子席没有任何工具结果（无从复核，宁回传勿丢）；②终报第一人称明确自述本次被拒。
     // 子席跑过工具且都有结果（有结果、无 deny 记录）时，终报里转述父席清单/环境说明的「被拒/denied」字样不触发
-    // （W3 噪声：子席 22 次工具全有结果，终报转述「WSL 被沙箱拒绝」被当成本次被拒，发了 0 项被拒的假回传）。
+    // （历史噪声：子席 22 次工具全有结果，终报转述「WSL 被沙箱拒绝」被当成本次被拒，发了 0 项被拒的假回传）。
     const lastMsg = plainTextOfMessage(payload?.lastAssistantMessage)
     const toolResultCount = toolResults.get(childId) ?? 0
     const hadToolResults = toolResultCount > 0

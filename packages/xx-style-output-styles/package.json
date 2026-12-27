@@ -1,6 +1,6 @@
 {
     "name":  "@howardsong/xx-style-output-styles",
-    "version": "1.1.2",
+    "version": "1.2.0",
     "private":  true,
     "type":  "module",
     "description":  "XX_STYLE 插件族 输出样式：扫描兼容 output-styles 定义目录（managed/user/project 三源）→解析样式定义（frontmatter name/description/keep-coding-instructions）→按 settings.outputStyle 活动样式切换→经 ctx.systemPrompt.section 注入 `# Output Style: \u003cname\u003e` 段（interpolate:false 保字面，order 置顶近似形态）。依赖 @howardsong/xx-style-settings；不做任何 UI 渲染。",

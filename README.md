@@ -14,7 +14,7 @@ dsh plugin --profile web add @howardsong/xx-style-facade
 
 把 `web` 换成你要安装的 profile 名称（例如网页界面使用的 profile）。入口包内含全部 11 个子包，装这一个包就带齐整套，不需要逐个安装。装完重启 DSH（`dsh --profile web`）。
 
-启动时，入口包会按依赖顺序装载其中 10 个功能模块；第 11 个 `@howardsong/xx-style-workflows` 随包附带但默认关闭（1.1.2 版暂不支持单独启用；见它的 README）。装好后第一次进入 DSH 网页界面，会弹出「选择配置档」对话框，在 `.claude`、`.zcode`、`.agent_config` 中选一项并确认即可开始使用。完整的上手步骤、状态确认、急停方法与数据路径见 [入口包 README](packages/xx-style-facade/README.md)（[English](packages/xx-style-facade/README.en.md)）。
+启动时，入口包会按依赖顺序装载其中 10 个功能模块；第 11 个 `@howardsong/xx-style-workflows` 随包附带但默认关闭（1.2.0 版暂不支持单独启用；见它的 README）。装好后第一次进入 DSH 网页界面，会弹出「选择配置档」对话框，在 `.claude`、`.zcode`、`.agent_config` 中选一项并确认即可开始使用。完整的上手步骤、状态确认、急停方法与数据路径见 [入口包 README](packages/xx-style-facade/README.md)（[English](packages/xx-style-facade/README.en.md)）。
 
 ## 怎么用：12 个包一览
 
@@ -31,7 +31,7 @@ dsh plugin --profile web add @howardsong/xx-style-facade
 | `@howardsong/xx-style-tools-extras` | 补齐 DSH 没有、兼容工作流常用的工具，例如 `NotebookEdit`、工作树工具、`SendUserMessage`、`Config` 与 `StructuredOutput`。 | [README](packages/xx-style-tools-extras/README.md) |
 | `@howardsong/xx-style-mcp` | 读取配置里的 MCP 服务器，通过本地 stdio 连接并把它们的工具注册进 DSH。 | [README](packages/xx-style-mcp/README.md) |
 | `@howardsong/xx-style` | 核心模块：把做事风格、主线、愿望、问题清单、目标树与收尾提醒带进对话，并负责子代理协作的辅助记录。 | [README](packages/xx-style/README.md) |
-| `@howardsong/xx-style-workflows` | 可选的工作流工具：按模板把调查、评审、实现、验收分派给不同角色的子代理并汇成一个结果信封，也可记录项目检查点。默认关闭；1.1.2 版暂不支持单独启用。 | [README](packages/xx-style-workflows/README.md) |
+| `@howardsong/xx-style-workflows` | 可选的工作流工具：按模板把调查、评审、实现、验收分派给不同角色的子代理并汇成一个结果信封，也可记录项目检查点。默认关闭；1.2.0 版暂不支持单独启用。 | [README](packages/xx-style-workflows/README.md) |
 
 ## 仓库结构
 

@@ -1,6 +1,6 @@
 {
   "name": "@howardsong/xx-style-memory",
-  "version": "1.1.2",
+  "version": "1.2.0",
   "private": true,
   "type": "module",
   "description": "XX_STYLE 插件族 记忆聚合：项目记忆文件五源层级聚合注入（Managed → User → Project(root→cwd 走链) → Local），@include 防环、frontmatter paths 条件规则纯函数、惰性近似。行为口径：兼容配置的项目记忆文件约定与配置格式。注入位=DSH system 段。消费配置基座的 loadCompatConfig，不改配置基座。",

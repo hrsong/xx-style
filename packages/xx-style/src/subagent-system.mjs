@@ -31,6 +31,32 @@ export const SUBAGENT_NOTES = `Notes:
 export const VERIFIER_DISCIPLINE =
   '【验收席纪律】只核 git status/diff（或 HEAD 范围）行与任务书逐项＋基线；diff 行上下文不足时只读命中处 ±80 行窗口或 grep，不整文件通读。工单「已做清单」里的结论（工具链/依赖/版本可用性）直接引用照抄，不重探；verify/tsc/lint 不可运行（探测一次即止）就记 BLOCKED，不手工推演类型/lint。终报只写一次：已用 send_message 发全文则最终回复只写一句「已回报」，否则只在最终回复写全文，不双发。每项一行 PASS/FAIL＋file:line 锚。'
 
+/**
+ * 产品经理席专用纪律短段（三层架构对齐；仅注入带产品经理信号的子席会话，检测见 isProductManagerSubagent）。
+ * 默认通道（主会话无 agent_preset 通道）下，客户经理用通用 subagent、prompt 首行写「角色：产品经理」派出的子席靠本段拿到规划纪律。
+ */
+export const PRODUCT_MANAGER_DISCIPLINE =
+  '【产品经理纪律】你只接客户经理路由来的需求条目，只做规划：拆解/解耦、方案与写域、排期、工单（四类模板整块＋六要素）、派工到产品部门（研发部=implementer/debugger、质量部=tester/reviewer、架构方案部=architect、安全审计部=auditor、交付发布部=preflight、文档部=techwriter、调研侦察部=scout，agent_preset 点名 xx/<角色>）、验收安排。每次派工 prompt 必带一行 `acceptance: required` 或 `acceptance: waived(<static-self-review|target-files-le-2|no-runnable-entry>)`（按题面可观测信号定，定完照办不在推理里重开辩论；缺行或理由码不合法会被程序拒绝）；非豁免工单按工单类型整块贴模板（实现类/测试类/调查类/通用类），缺必带句被拒并附补句。执行席自报不算判决，判决只认独立验收席；判决＋证据锚＋交付物路径交回客户经理。不写码、不测试、不直接向用户问话、不改 REQ.jsonl（判据口径只能用户改）。'
+
+/** 产品部门执行席纪律短段（本版；仅注入带执行席信号的子席会话，检测见 isExecutorSubagent）。 */
+export const EXECUTOR_DISCIPLINE =
+  '【产品部门执行席纪律】你只按产品经理派来的工单执行：只做本单写域内的事，不自行拆解需求、不直接接用户、不改判据。回报只写结论与锚（改动面/产物路径/命令与退出码），自测只写「自测=我自己测过，不算通过」，不写「已通过」。执行卫生：改动面以任务点名为限（其余文件终态与动手前一致）；大文件先 grep 定位只读命中处前后各 80 行；探针写 %TEMP% 不落工作区；环境缺依赖一次最小探测即止损、缺依赖不从外网拉文档；同一判据实跑 ≤6 次；交付物按工单路径写在工作区，证据档落系统临时目录。'
+
+/** 产品部门执行席信号（labels：角色/部门名；prompt 首 600 字：「角色：<部门>执行席」「部门：研发部」等） */
+const EXECUTOR_ROLE_RE = /实现席|排障席|架构席|审计席|文档席|发版检查|调研席|侦察席|执行席|implementer|debugger|architect|auditor|preflight|techwriter|scout/i
+const EXECUTOR_PROMPT_RE =
+  /(?:角色|role)\s*[:：]\s*[^\n]{0,24}(?:执行席|实现席|排障席|架构席|审计席|文档席|发版检查席|发布检查席|调研席|侦察席)|(?:部门|department)\s*[:：]\s*(?:研发部|质量部|架构方案部|安全审计部|交付发布部|文档部|调研侦察部)|(?:你是|作为|担任|you are|act as)\s*(?:xx\s*)?(?:本次(?:任务|工单)?的?|一名|一位)?\s*(?:只读\s*)?(?:实现席|排障席|架构席|审计席|文档席|发版检查席|调研席|侦察席)/i
+
+/** 产品经理席信号：label 含 product-manager/产品经理，或工单开头自述「角色：产品经理」「你是产品经理」 */
+const PRODUCT_MANAGER_ROLE_RE = /product[-_ ]?manager|产品经理/i
+const PRODUCT_MANAGER_PROMPT_RE =
+  /(?:^|\n)\s*(?:#+\s*)?(?:角色|role)\s*[:：]\s*(?:xx\/)?(?:product[-_ ]?manager|产品经理)|(?:你是|作为|担任|you are|act as)\s*(?:本次(?:任务|工单)?的?|这个(?:任务|工单)的?|一名|一位|a|an|the)?\s*(?:产品经理|product[-_ ]?manager)/i
+
+/** 客户经理席信号：label 含 reqmanager/客户经理，或工单开头自述「角色：客户经理」「你是客户经理」 */
+const REQMANAGER_ROLE_RE = /reqmanager|客户经理/i
+const REQMANAGER_PROMPT_RE =
+  /(?:^|\n)\s*(?:#+\s*)?(?:角色|role)\s*[:：]\s*(?:xx\/)?(?:reqmanager|客户经理)|(?:你是|作为|担任|you are|act as)\s*(?:本次(?:任务|工单)?的?|这个(?:任务|工单)的?|一名|一位|a|an|the)?\s*(?:客户经理|reqmanager)/i
+
 /** 验收席信号：name/label/description 命中即算（accept / verify / 验收） */
 const VERIFIER_ROLE_RE = /accept|verif|验收/i
 /** 工单开头以验收身份自述（「你是独立验收席」「你是验收席」等；不匹配「验收席：___（非实现者）」的模板槽） */
@@ -94,6 +120,54 @@ export function isVerifierSubagent(context) {
   } catch {
     return false
   }
+}
+
+/** 产品经理席信号：label 命中，或任一工单开头自述产品经理角色 */
+export function isProductManagerSignal({ labels = [], prompts = [] } = {}) {
+  if (labels.some((l) => typeof l === 'string' && PRODUCT_MANAGER_ROLE_RE.test(l))) return true
+  return prompts.some((p) => typeof p === 'string' && p && PRODUCT_MANAGER_PROMPT_RE.test(p.slice(0, PROMPT_HEAD_CHARS)))
+}
+
+/** 客户经理席信号：label 命中，或任一工单开头自述客户经理角色 */
+export function isReqmanagerRoleSignal({ labels = [], prompts = [] } = {}) {
+  if (labels.some((l) => typeof l === 'string' && REQMANAGER_ROLE_RE.test(l))) return true
+  return prompts.some((p) => typeof p === 'string' && p && REQMANAGER_PROMPT_RE.test(p.slice(0, PROMPT_HEAD_CHARS)))
+}
+
+/** 产品部门执行席信号：label 命中部门/席名，或工单开头写「角色：<部门>执行席」「部门：研发部」等（验收席优先由 isVerifierSignal 判） */
+export function isExecutorSignal({ labels = [], prompts = [] } = {}) {
+  if (labels.some((l) => typeof l === 'string' && EXECUTOR_ROLE_RE.test(l))) return true
+  return prompts.some((p) => typeof p === 'string' && p && EXECUTOR_PROMPT_RE.test(p.slice(0, PROMPT_HEAD_CHARS)))
+}
+
+/**
+ * 子席角色判定（优先级：验收席 > 客户经理 > 产品经理 > 部门执行席 > null）。
+ * 纯信号函数：供 subagent-notes / buildSubagentSystem / reqmanager-gate 双键共用同一份口径。
+ */
+export function subagentRoleOfSignals(signals = {}) {
+  const s = { labels: Array.isArray(signals?.labels) ? signals.labels : [], prompts: Array.isArray(signals?.prompts) ? signals.prompts : [] }
+  if (isVerifierSignal(s)) return 'verifier'
+  if (isReqmanagerRoleSignal(s)) return 'reqmanager'
+  if (isProductManagerSignal(s)) return 'product-manager'
+  if (isExecutorSignal(s)) return 'executor'
+  return null
+}
+
+/** 判定 context 对应子席的角色（任何读取异常返回 null，零注入不炸主流程） */
+export function subagentRoleOf(context) {
+  try {
+    return subagentRoleOfSignals(collectSubagentSignals(context))
+  } catch {
+    return null
+  }
+}
+
+/** 角色 → 追加纪律短段（无角色返空串） */
+export function disciplineForRole(role) {
+  if (role === 'verifier') return VERIFIER_DISCIPLINE
+  if (role === 'product-manager') return PRODUCT_MANAGER_DISCIPLINE
+  if (role === 'executor') return EXECUTOR_DISCIPLINE
+  return ''
 }
 
 function ymd(d = new Date()) {
@@ -164,11 +238,12 @@ export async function buildSubagentSystem(rawArgs = {}) {
     env = { ...env, cwd: path.resolve(args.cwd) }
   }
 
-  const verifier = isVerifierSignal({
+  const role = subagentRoleOfSignals({
     labels: [args.label, args.name, args.description].filter((v) => typeof v === 'string' && v),
     prompts: [args.prompt, args.seatPrompt].filter((v) => typeof v === 'string' && v),
   })
-  return `${seat}\n\n${SUBAGENT_NOTES}${verifier ? `\n\n${VERIFIER_DISCIPLINE}` : ''}\n\n${formatEnvBlock(env)}`
+  const discipline = disciplineForRole(role)
+  return `${seat}\n\n${SUBAGENT_NOTES}${discipline ? `\n\n${discipline}` : ''}\n\n${formatEnvBlock(env)}`
 }
 
 /** 收尾清场注册表：按会话登记 disposers，run 幂等并落台账 */

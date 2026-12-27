@@ -1,6 +1,6 @@
 {
   "name": "@howardsong/xx-style-permissions",
-  "version": "1.1.2",
+  "version": "1.2.0",
   "private": true,
   "type": "module",
   "description": "XX_STYLE 插件族 权限引擎：把兼容配置 settings.json permissions 规则（allow/deny/ask，Tool/Tool(specifier)/mcp__ 形态）与五种权限模式（default/acceptEdits/plan/bypassPermissions/dontAsk）编译为 DSH tools/pre-execute 判定函数；提供「收紧交集」原语 tightenTools 供 agent 类型对齐包迁移。依赖 @howardsong/xx-style-settings 的归一化配置对象。",

@@ -2,14 +2,30 @@
 // Copyright 2026 xx-style contributors
 
 /**
- * src/reqmanager-gate.mjs — 客户经理席（xx/reqmanager）的工具调用硬闸（tools/pre-execute）
+ * src/reqmanager-gate.mjs — 客户经理席（xx/reqmanager）/ 产品经理席（xx/product-manager）的工具调用硬闸（tools/pre-execute）
  *
- * 两道理，均只对 header.agentPreset === 'xx/reqmanager' 的会话生效：
+ * 三层架构对齐——参数化 gate，按会话角色分流；
+ * 会话角色双键判定（gateRoleOfSession）：header.agentPreset 命中，或会话首条工单/用户消息的角色信号
+ * （「角色：客户经理」「角色：产品经理」等，判定口径同 subagent-system.mjs 的 subagentRoleOfSignals）。
  *
- *   E-2 台账写闸（方案 C：每批新输入一次整写）：同一批新输入内对 REQ.jsonl 的写调用至多放行 1 次；第 2 次起返回 deny，
+ * 客户经理席（preset xx/reqmanager 或角色信号 reqmanager）：
+ *   台账写闸（净化侧，保留）：如下。
+ *   派给产品经理的路由调用（agent_preset=xx/product-manager 或 prompt 首行「角色：产品经理」）直接放行，不套工单模板。
+ *   （兼容保留）非路由的 subagent/send_message 调用仍按工单模板校验——preset 形态下 dispatchTargets 只许 product-manager，
+ *   这一支对客户经理实际不可达；保留只为旧行为回归不破。
+ *
+ * 产品经理席（preset xx/product-manager、兼容别名 xx/dispatcher，或角色信号 product-manager）：
+ *   工单模板闸（规划/派工侧）＋ acceptance 验收字段闸（本版）：
+ *     每次非豁免派工（subagent prompt / send_message message）必带一行
+ *       acceptance: required   或   acceptance: waived(<static-self-review|target-files-le-2|no-runnable-entry>)
+ *     缺行或理由码不合法 → deny（dispatch-acceptance-denied），reason 附一步可达补句。
+ *
+ *   台账写闸（客户经理）↓
+ *
+ *   台账写闸（每批新输入一次整写）：同一批新输入内对 REQ.jsonl 的写调用至多放行 1 次；第 2 次起返回 deny，
  *       提示把本批已到的变更合并一次整写。
  *       · 复位点 ① = 宿主 session/event 的 turn/start（data.turn）：每次新回合重置该会话计数。
- *       · 复位点 ②（方案 C）= user/message 且 data.source.kind ∈ {user, subagent-settled, agent-message}：
+ *       · 复位点 ② = user/message 且 data.source.kind ∈ {user, subagent-settled, agent-message}：
  *         新的用户/子席输入到达即开新一批，重置写额度。xx-style-reqmanager-buffer 打回 steer
  *         （kind=xx-style-reqmanager-buffer）、time-context 等通知类注入不在白名单，不重置额度。
  *       · 计数点在 pre-execute 放行时：被其它闸拒掉的调用到不了这里、不计数；本闸放行即计数。
@@ -17,7 +33,7 @@
  *       · 目标判定：写面工具名 ∈ {write, edit, apply_patch}，arguments.file_path（或 path/filePath）
  *         的 basename 为 REQ.jsonl（大小写不敏感、认 / 与 \ 分隔）。
  *
- *   E-3 工单模板闸：同席发出的 subagent 调用与 send_message 续单，按工单类型校验文本必带句；缺任一 → deny，
+ *   工单模板闸（产品经理席；客户经理路由给 PM 的调用豁免）：同席发出的 subagent 调用与 send_message 续单，按工单类型校验文本必带句；缺任一 → deny，
  *       reason 以 dispatch-template-denied 开头并附该类型「工单模板整块」——整块补进 prompt/message 即可重发。
  *       · subagent 读 prompt；send_message 读 message、收件人读 agent（兼容 to/name/recipient）。
  *       · 不套模板（直接放行）：验收席（description/name/agent 以 accept 开头，或 prompt 以「验收席」/
@@ -33,7 +49,7 @@
  *                   + 修改现有实现文件必须保留原公开接口与既有输出字段格式 + 改完核对评分/测试入口的返回类型与输出字段 regex（PRESERVE-API-FORMAT）
  *           通用类：D-2 + E-4
  *
- *   E-2 写闸前的指令型出口拒（directive-open-denied）：首次写 REQ.jsonl 的内容里，任一行 status=open 且
+ *   写闸前的指令型出口拒（directive-open-denied）：首次写 REQ.jsonl 的内容里，任一行 status=open 且
  *       criterion_owner=user，在 next_action/其它文本写「待确认开工/待用户确认/待用户决定开工」（且该行 user_quote
  *       未明确保留决定权：wait for my go / 先别动 / do not implement 等）→ deny 并附「开工令」提示；此拒不计写次数。
  *
@@ -44,13 +60,20 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { REQMANAGER_PRESET } from './reqmanager-buffer.mjs'
+import { collectSubagentSignals, subagentRoleOfSignals } from './subagent-system.mjs'
 
 export const REQMANAGER_GATE_NAME = 'xx-style/reqmanager-gate'
 export const REQMANAGER_GATE_LEDGER_KIND = 'reqmanager-tool-gate'
 export const LEDGER_WRITE_DENY_CODE = 'ledger-write-once-denied'
 export const DISPATCH_TEMPLATE_DENY_CODE = 'dispatch-template-denied'
 export const DIRECTIVE_OPEN_DENY_CODE = 'directive-open-denied'
-/** 方案 C：能作为「新输入批次」边界、重置 E-2 写额度的 user/message 来源（data.source.kind）。 */
+/** 产品经理席 preset id（新建；dispatcher 为兼容别名） */
+export const PRODUCT_MANAGER_PRESET = 'xx/product-manager'
+/** acceptance: waived(<理由码>) 允许的理由码（题面可观测信号；轻量档判定归产品经理规划、程序校验） */
+export const ACCEPTANCE_WAIVER_CODES = Object.freeze(['static-self-review', 'target-files-le-2', 'no-runnable-entry'])
+export const ACCEPTANCE_DENY_CODE = 'dispatch-acceptance-denied'
+const ACCEPTANCE_FIELD_RE = /^[ \t>*_-]*acceptance[ \t]*[:：][ \t]*(required|waived[ \t]*[（(][ \t]*([a-z0-9-]+)[ \t]*[)）])[ \t]*$/im
+/** 能作为「新输入批次」边界、重置写额度的 user/message 来源（data.source.kind）。 */
 export const LEDGER_QUOTA_RESET_SOURCE_KINDS = Object.freeze(['user', 'subagent-settled', 'agent-message'])
 
 /**
@@ -343,7 +366,7 @@ export function classifyContinuation(args = {}) {
   return classifyWorkOrder({ prompt: a.message, description: target, name: target })
 }
 
-/* —— E-2 台账写闸辅助 —— */
+/* —— 台账写闸辅助 —— */
 const LEDGER_WRITE_TOOL_NAMES = Object.freeze(new Set(['write', 'edit', 'apply_patch']))
 const LEDGER_BASENAME = 'req.jsonl'
 
@@ -371,7 +394,7 @@ export function isLedgerWriteCall(toolName, args) {
   return base.toLowerCase() === LEDGER_BASENAME
 }
 
-/** E-2 拒绝原因（方案 C）：含「每批新输入一次整写」提示与下一步可执行动作。 */
+/** 写闸拒绝原因：含「每批新输入一次整写」提示与下一步可执行动作。 */
 export function ledgerWriteOnceDenyReason() {
   return [
     `${LEDGER_WRITE_DENY_CODE}：本批新输入已整写过一次 REQ.jsonl，同一批输入内第 2 次写被拒。`,
@@ -480,6 +503,51 @@ export function directiveOpenDenyReason(hits) {
   ].join('\n')
 }
 
+/** 会话角色双键判定（header.agentPreset 或首条工单/用户消息角色信号）→ 'reqmanager' | 'product-manager' | null */
+export function gateRoleOfSession(session, opts = {}) {
+  const reqPreset = typeof opts.reqPreset === 'string' && opts.reqPreset ? opts.reqPreset : REQMANAGER_PRESET
+  const preset = session?.header?.agentPreset
+  if (preset === reqPreset) return 'reqmanager'
+  if (preset === PRODUCT_MANAGER_PRESET || preset === 'xx/dispatcher') return 'product-manager'
+  try {
+    const role = subagentRoleOfSignals(collectSubagentSignals({ agent: { session } }))
+    return role === 'reqmanager' || role === 'product-manager' ? role : null
+  } catch {
+    return null
+  }
+}
+
+/** 这条派发调用是不是「客户经理路由给产品经理」（路由不是工单，豁免工单模板与 acceptance 校验）。
+ * 目标判定只认显式 PM 名（xx/product-manager / pm-* 席名）；xx/dispatcher 是产品经理的兼容别名但客户经理
+ * 本版起不再直接派它（旧式 biz-* 工单经 dispatcher 仍按工单模板校验，不豁免）。 */
+export function isProductManagerRoute(name, args = {}) {
+  const target = name === 'subagent' ? String(args?.agent_preset ?? args?.agentPreset ?? '') : String(args?.agent ?? args?.to ?? args?.name ?? args?.recipient ?? '')
+  if (/product[-_ ]?manager/i.test(target)) return true
+  if (/^pm-/.test(target)) return true
+  const text = name === 'subagent' ? args?.prompt : args?.message
+  return typeof text === 'string' && /^\s*(?:#+\s*)?(?:角色|role)\s*[:：]\s*(?:xx\/)?(?:产品经理|product[-_ ]?manager)/i.test(text)
+}
+
+/**
+ * 读工单/续单文本里的 acceptance 验收字段。
+ * @returns {{present: boolean, ok: boolean, code: string|null, raw: string|null}}
+ */
+export function acceptanceVerdict(text) {
+  const m = ACCEPTANCE_FIELD_RE.exec(String(text ?? ''))
+  if (!m) return { present: false, ok: false, code: null, raw: null }
+  const raw = m[1].trim()
+  if (/^required$/i.test(raw)) return { present: true, ok: true, code: 'required', raw }
+  const code = String(m[2] ?? '').trim()
+  return { present: true, ok: ACCEPTANCE_WAIVER_CODES.includes(code), code, raw }
+}
+
+/** acceptance 字段拒绝原因（缺行 / 理由码不合法 + 一步可达补句） */
+export function acceptanceDenyReason(verdict) {
+  const fix = `在工单 prompt（续单为 message）里补一行：\`acceptance: required\` 或 \`acceptance: waived(<理由码>)\`（理由码只用：${ACCEPTANCE_WAIVER_CODES.join(' | ')}；按题面可观测信号取：题面写明 static self-review → static-self-review；题面点名目标文件 ≤2 → target-files-le-2；工作区无可运行测试/构建命令 → no-runnable-entry；都不是 → required）。`
+  if (!verdict?.present) return `${ACCEPTANCE_DENY_CODE}：缺 acceptance 验收字段。${fix}`
+  return `${ACCEPTANCE_DENY_CODE}：acceptance 理由码 \`${verdict.code}\` 不合法。${fix}`
+}
+
 /**
  * 接线：tools/pre-execute 硬闸 + session/event（turn/start 重置写计数）。
  * @param {object} ctx cordis ctx（需有 on 方法；缺则只登记不接线）
@@ -516,7 +584,7 @@ export function wireReqmanagerToolGate(ctx, opts = {}) {
         turns.set(sessionKeyOf(session), { turn: typeof turn === 'number' ? turn : null, wrote: false })
         return
       }
-      // 方案 C：新的用户/子席输入到达（user/message 且 source.kind ∈ user/subagent-settled/agent-message）
+      // 新的用户/子席输入到达（user/message 且 source.kind ∈ user/subagent-settled/agent-message）
       // 即开新一批，重置写额度；buffer 打回 steer、time-context 等通知类注入不在白名单，不重置。
       if (resetsLedgerQuota(event)) {
         const sid = sessionKeyOf(session)
@@ -535,11 +603,51 @@ export function wireReqmanagerToolGate(ctx, opts = {}) {
     try {
       const agent = exec?.agent
       const session = agent?.session
-      if (session?.header?.agentPreset === presetId) {
-        const sid = sessionKeyOf(session, agent?.id)
-        const name = String(exec?.name ?? '')
-        const args = toolArgsOf(exec?.arguments)
+      // 双键角色：header.agentPreset 命中（reqmanager / product-manager / 别名 dispatcher），或首条工单角色信号
+      const role = gateRoleOfSession(session, { reqPreset: presetId })
+      const sid = sessionKeyOf(session, agent?.id)
+      const name = String(exec?.name ?? '')
+      const args = toolArgsOf(exec?.arguments)
+      const isDispatch = (name === 'subagent' && typeof args.prompt === 'string') || (name === 'send_message' && typeof args.message === 'string')
+      /** 工单模板句校验 +（产品经理席）acceptance 字段校验；返回 deny 对象或 null。 */
+      const checkDispatchText = (requireAcceptance) => {
+        const isCont = name === 'send_message'
+        const text = isCont ? args.message : args.prompt
+        const cls = isCont
+          ? classifyContinuation({ message: args.message, agent: args.agent, to: args.to, name: args.name, recipient: args.recipient })
+          : classifyWorkOrder({ prompt: args.prompt, description: args.description, name: args.name })
+        const target = isCont ? continuationTargetOf(args) : null
+        if (cls.kind === 'exempt' || cls.kind === 'invalid') {
+          ledger({ verdict: 'skip', gate: 'dispatch-template', sessionId: sid, tool: name, ...(isCont ? { target } : {}), orderKind: cls.kind, why: cls.why })
+          return null
+        }
+        const missing = missingTemplateSentences(text, cls.kind)
+        if (missing.length > 0) {
+          ledger({
+            verdict: 'deny',
+            gate: 'dispatch-template',
+            code: DISPATCH_TEMPLATE_DENY_CODE,
+            sessionId: sid,
+            tool: name,
+            ...(isCont ? { target } : {}),
+            orderKind: cls.kind,
+            why: cls.why,
+            missing: missing.map((m) => m.id),
+          })
+          return { kind: 'deny', reason: dispatchTemplateDenyReason(cls.kind, missing, { tool: name }) }
+        }
+        if (requireAcceptance) {
+          const acc = acceptanceVerdict(text)
+          if (!acc.ok) {
+            ledger({ verdict: 'deny', gate: 'dispatch-acceptance', code: ACCEPTANCE_DENY_CODE, sessionId: sid, tool: name, ...(isCont ? { target } : {}), orderKind: cls.kind, acceptance: acc.raw, why: acc.present ? 'invalid-waiver-code' : 'missing' })
+            return { kind: 'deny', reason: acceptanceDenyReason(acc) }
+          }
+        }
+        ledger({ verdict: 'allow', gate: 'dispatch-template', sessionId: sid, tool: name, ...(isCont ? { target } : {}), orderKind: cls.kind, why: cls.why, ...(requireAcceptance ? { acceptance: acceptanceVerdict(text).code } : {}) })
+        return null
+      }
 
+      if (role === 'reqmanager') {
         if (isLedgerWriteCall(name, args)) {
           let st = turns.get(sid)
           if (!st) {
@@ -559,35 +667,14 @@ export function wireReqmanagerToolGate(ctx, opts = {}) {
               ledger({ verdict: 'allow-first-write', gate: 'ledger-write', sessionId: sid, tool: name, target: 'REQ.jsonl', turn: st.turn })
             }
           }
-        } else if ((name === 'subagent' && typeof args.prompt === 'string') || (name === 'send_message' && typeof args.message === 'string')) {
-          const isCont = name === 'send_message'
-          const text = isCont ? args.message : args.prompt
-          const cls = isCont
-            ? classifyContinuation({ message: args.message, agent: args.agent, to: args.to, name: args.name, recipient: args.recipient })
-            : classifyWorkOrder({ prompt: args.prompt, description: args.description, name: args.name })
-          const target = isCont ? continuationTargetOf(args) : null
-          if (cls.kind !== 'exempt' && cls.kind !== 'invalid') {
-            const missing = missingTemplateSentences(text, cls.kind)
-            if (missing.length > 0) {
-              ledger({
-                verdict: 'deny',
-                gate: 'dispatch-template',
-                code: DISPATCH_TEMPLATE_DENY_CODE,
-                sessionId: sid,
-                tool: name,
-                ...(isCont ? { target } : {}),
-                orderKind: cls.kind,
-                why: cls.why,
-                missing: missing.map((m) => m.id),
-              })
-              denial = { kind: 'deny', reason: dispatchTemplateDenyReason(cls.kind, missing, { tool: name }) }
-            } else {
-              ledger({ verdict: 'allow', gate: 'dispatch-template', sessionId: sid, tool: name, ...(isCont ? { target } : {}), orderKind: cls.kind, why: cls.why })
-            }
-          } else {
-            ledger({ verdict: 'skip', gate: 'dispatch-template', sessionId: sid, tool: name, ...(isCont ? { target } : {}), orderKind: cls.kind, why: cls.why })
-          }
+        } else if (isDispatch) {
+          // 客户经理→产品经理的路由调用豁免工单模板；其余派发调用保留校验（兼容，preset 形态下 dispatchTargets 已先拒非 PM 目标）
+          if (isProductManagerRoute(name, args)) ledger({ verdict: 'allow', gate: 'route-to-pm', sessionId: sid, tool: name })
+          else denial = checkDispatchText(false)
         }
+      } else if (role === 'product-manager') {
+        // 产品经理席：工单模板闸 + acceptance 验收字段闸（规划/派工侧）
+        if (isDispatch) denial = checkDispatchText(true)
       }
     } catch (e) {
       warn(`xx-style/reqmanager-gate: ${e?.message ?? e}`)

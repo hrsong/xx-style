@@ -22,7 +22,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { INJECTION_TEXT, THIRD_PARTY_TEST_TEXT } from './text.mjs'
-import { DISPATCH_HYGIENE_SECTION, DISPATCH_HYGIENE_ORDER, DISPATCH_HYGIENE_TEXT, makeDispatchHygieneText } from './dispatch-hygiene.mjs'
+import { DISPATCH_HYGIENE_SECTION, DISPATCH_HYGIENE_ORDER, DISPATCH_HYGIENE_TEXT, REQMANAGER_MAIN_SECTION, makeDispatchHygieneText } from './dispatch-hygiene.mjs'
 import { normalizeConfig, STYLE_SECTION, MEMORY_SECTION, MAINLINE_SECTION, KILLSWITCH_NOTICE_SECTION, KILLSWITCH_NOTICE_ORDER, killswitchNoticeText, THIRD_PARTY_TEST_SECTION, THIRD_PARTY_TEST_ORDER } from './defaults.mjs'
 import { resolveMemoryPath, MAX_LINES } from './init.mjs'
 import {
@@ -46,9 +46,10 @@ import { wireReqmanagerToolGate } from './reqmanager-gate.mjs'
 import { wireCompactionFacts } from './strategy-notice.mjs'
 import { createEnabledGate, classifyKillswitch, recordKillswitchFault, makeFlagGate } from './killswitch.mjs'
 
-export { buildSubagentSystem, gatherSubagentEnv, DEFAULT_ROLE_PROMPT, SUBAGENT_NOTES, makeSubagentCleanupRegistry, wireSubagentCleanup } from './subagent-system.mjs'
+export { buildSubagentSystem, gatherSubagentEnv, DEFAULT_ROLE_PROMPT, SUBAGENT_NOTES, makeSubagentCleanupRegistry, wireSubagentCleanup, PRODUCT_MANAGER_DISCIPLINE, EXECUTOR_DISCIPLINE, subagentRoleOfSignals, subagentRoleOf, disciplineForRole, isVerifierSignal, isProductManagerSignal, isReqmanagerRoleSignal, isExecutorSignal } from './subagent-system.mjs'
 export { wireSubagentAskback, ASKBACK_CONSTRAINT_TEXT, ASKBACK_SECTION_NAME, DEFAULT_DENY_MARKERS } from './askback.mjs'
 export { wireSubagentNotes, SUBAGENT_NOTES_SECTION, envBlock } from './subagent-notes.mjs'
+export { DISPATCH_HYGIENE_SECTION, DISPATCH_HYGIENE_ORDER, DISPATCH_HYGIENE_TEXT, REQMANAGER_MAIN_SECTION, REQMANAGER_ENTRY_TEXT, MAIN_LEAD_TEXT, MAIN_ACCEPTANCE_TEXT, MAIN_GUARDRAILS_TEXT, DEFAULT_MAIN_HYGIENE_TEXT, mainSessionRoleOf, renderMainSessionHygiene, makeDispatchHygieneText } from './dispatch-hygiene.mjs'
 export { wireIdentityNotes, IDENTITY_NOTES_SECTION, IDENTITY_NOTES_ORDER, IDENTITY_NOTES, identityNoteFor } from './identity-notes.mjs'
 export { wireTelemetry, DEFAULT_TELEMETRY_LEDGER } from './telemetry.mjs'
 export { wireClosureNotice, CLOSURE_NOTICE_SECTION, CLOSURE_NOTICE_ORDER, extractAnchorFromEvent, makeNarrativeDetector, unreadPointerNotice, isWriteEvent } from './closure-notice.mjs'
@@ -56,6 +57,13 @@ export { wireCompactionFacts, STRATEGY_NOTICE_SECTION, STRATEGY_NOTICE_ORDER, fo
 export { wireReqmanagerReplyFilter, scanProcessMetrics, maskLedgerCitations, assistantText, rewriteInstruction, rewriteMessage, PROCESS_METRIC_PATTERNS, REQMANAGER_PRESET, REQMANAGER_BUFFER_NAME, REQMANAGER_FILTER_LEDGER_KIND, REQMANAGER_MAX_REWRITES } from './reqmanager-buffer.mjs'
 export {
   wireReqmanagerToolGate,
+  gateRoleOfSession,
+  isProductManagerRoute,
+  acceptanceVerdict,
+  acceptanceDenyReason,
+  PRODUCT_MANAGER_PRESET,
+  ACCEPTANCE_WAIVER_CODES,
+  ACCEPTANCE_DENY_CODE,
   classifyWorkOrder,
   classifyContinuation,
   continuationTargetOf,
@@ -302,7 +310,7 @@ export function apply(ctx, rawConfig) {
     }
   }
   // 客户经理工具调用硬闸（tools/pre-execute，只对 header.agentPreset === xx/reqmanager 生效）：
-  // E-2 每批新输入写 REQ.jsonl 至多放行 1 次（每批新输入一次整写；turn/start 或白名单新输入到达即重置额度）；E-3 subagent 工单按类型校验必带句，缺失即拒并附整块补句。
+  // 每批新输入写 REQ.jsonl 至多放行 1 次（每批新输入一次整写；turn/start 或白名单新输入到达即重置额度）；工单模板闸：subagent 工单按类型校验必带句，缺失即拒并附整块补句。
   // config 显式 reqToolGate:false 才关闭（缺省开）。
   if (rawConfig?.reqToolGate !== false) {
     try {
@@ -339,9 +347,11 @@ export function apply(ctx, rawConfig) {
   // 第三方测试规则段：冻结文本 INJECTION_TEXT 一字不动。
   addSection({ name: THIRD_PARTY_TEST_SECTION, order: THIRD_PARTY_TEST_ORDER, text: guard(THIRD_PARTY_TEST_TEXT) })
 
-  // 派发卫生段：主会话限定渲染——子会话（header.parentSession
-  // 在场）返空串不注入（子席纪律由 subagent-notes 承载，验收子席另追加 VERIFIER_DISCIPLINE，两不越位）。
-  // guard 包装=急停命中时本段同停（与其余段相同）。末行仓库口径每轮按会话所在仓库现判。
+  // 主会话纪律段（三层架构对齐）：主会话限定渲染——子会话
+  // （header.parentSession 在场）返空串不注入，子席纪律走 subagent-notes.mjs。主会话按角色分渲染：
+  // reqmanager → 客户经理·入口；product-manager → 产品经理纪律；executor → 产品部门执行席纪律；verifier → 验收席纪律；
+  // 无角色信号默认 lead → 主会话通行规则 + 验收规则（标准档必派验收/三码豁免）+ 执行护栏（web_fetch 禁令等执行卫生）。
+  // guard 包装=急停命中时本段同停（与其余段相同）。
   const renderDispatchHygiene = makeDispatchHygieneText(cfg)
   addSection({
     name: DISPATCH_HYGIENE_SECTION,
@@ -365,10 +375,11 @@ export function apply(ctx, rawConfig) {
     /* 注册抛错→跳过压缩事实段 */
   }
 
-  // 全局闭环提醒段（per-session「声称 completed 必附锚」；只提醒不拦截）。
+  // 任务级闭环闸（per-session）：两级判据 = 任务清单（宿主 todo/write）无未完成项 + 有锚 + 对方确认；
+  // 未闭环且本 turn 有 todo/write 快照 → turn-stopping 内 agent.steer 同回合拉回继续（预算 1 次/turn，见 closure-notice.mjs）。
   // 写前必读收尾核（输出端兜底）：软依赖 xx-style-permissions 的 readBeforeWriteAudit——
   // 本轮有写且必读清单仍有未读 → 下轮首帧提醒一句；权限包未装时 readAudit 返 null，零影响。
-  // 开关关（closureNotice:false）：整段不接线（含 turn-stopping 记账）；缺省 true 照旧。
+  // 开关关（closureNotice:false）：整段不接线（含 turn-stopping 记账与 steer）；缺省 true 照旧。
   if (cfg.closureNotice !== false) {
     try {
       const readAudit = (session) => {
@@ -380,7 +391,7 @@ export function apply(ctx, rawConfig) {
           return null
         }
       }
-      const disposeClosure = wireClosureNotice(ctx, { gate: enabled, readAudit, crossRepoNarrative: rawConfig?.crossRepoNarrative })
+      const disposeClosure = wireClosureNotice(ctx, { gate: enabled, readAudit, crossRepoNarrative: rawConfig?.crossRepoNarrative, ledgerFile: path.join(evidenceDir, 'closure-continue.jsonl') })
       if (typeof disposeClosure === 'function') disposers.push(disposeClosure)
     } catch {
       /* 注册抛错→跳过 closure-notice 段 */

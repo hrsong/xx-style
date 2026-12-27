@@ -22,6 +22,7 @@
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
+import { collectSubagentSignals, isReqmanagerRoleSignal } from './subagent-system.mjs'
 
 export const REQMANAGER_PRESET = 'xx/reqmanager'
 export const REQMANAGER_BUFFER_NAME = 'xx-style/reqmanager-buffer'
@@ -295,7 +296,17 @@ export function wireReqmanagerReplyFilter(ctx, opts = {}) {
       const agent = payload?.agent
       const session = agent?.session
       const header = session?.header ?? {}
-      if (header.agentPreset !== presetId) return
+      // 双键：header.agentPreset 命中（reqmanager），或会话首条工单/用户消息带「客户经理」角色信号（角色信号兜底形态）
+      const isRole =
+        header.agentPreset === presetId ||
+        (() => {
+          try {
+            return isReqmanagerRoleSignal(collectSubagentSignals({ agent: { session } }))
+          } catch {
+            return false
+          }
+        })()
+      if (!isRole) return
       const id = sessionKeyOf(session, agent?.id)
       const st = states.get(id)
       if (!st || st.lastHasTool) return

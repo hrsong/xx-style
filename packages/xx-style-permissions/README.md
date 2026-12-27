@@ -2,7 +2,7 @@
 
 > **非官方声明**：本项目为独立开源项目，与所适配的任何外部工具及其权利方均无关联，也未获其认可或授权；文中出现的产品名称与配置格式仅用于说明兼容与互操作对象。
 
-> 把兼容配置的权限规则接到 DSH：deny / allow 照旧生效，plan 模式照样只读。审批交宿主原生机制；本包只按规则在工具执行前判定放行、拒绝或交给宿主，不自弹审批卡。
+> 把兼容配置的权限规则接到 DSH：deny / allow 照旧生效，plan 模式照样只读。审批交宿主原生机制；本包只按规则在工具执行前判定放行、拒绝或交给宿主，不自弹审批卡。另有一项**默认关闭**的可选功能「默认档自动许可」（见下文），开启后它会替用户点下宿主审批卡的「允许」。
 
 ## 它能帮你做什么
 
@@ -95,6 +95,37 @@ dsh plugin --profile web add @howardsong/xx-style-facade
 - `words` 形态三选一：字符串数组（子串匹配）、正则字符串、正则对象。**本包不预置任何词条**——产品仓库里本来就要写的词不该被拦；不配 `words` 则第 1 条检查关闭（第 2 条照常）。
 - 三个开关都可单独关；`enabled: false` 整体关闭。
 - 可观察接口：服务 `xx-style.permissions` 的 `docGuardSnapshot()`（各会话已授权路径）与 `docGuardJudge(call, { workdir, session })`（单次判定直调）。
+
+### 默认档自动许可（autoApprove，默认关闭）
+
+DSH 的默认档「工作区内修改」= 文件沙箱 `workspace-write` + 审批 `ask`。在 Windows 上，宿主用受限令牌跑命令：WSL、需要命名管道的包管理器脚本（`npm run …` 的 ps1 包装）、用系统证书库的 HTTPS 客户端（`Invoke-WebRequest` / `curl.exe`）在受限令牌下会直接失败；模型只能显式带 `sandbox_permissions: "danger-full-access"` + `justification` 申请升级，再由审批卡问用户。**本功能默认关闭**；显式开启后，本包在默认档下做两件事：
+
+1. **白名单自动许可**：模型发出上述升级请求时，本包作为宿主审批 waterfall `approval/request` 的应答者（prepend，先于官方审批卡）核白名单——命中即替用户点「允许」（返回 `allowed-once`）；**这一次调用会以完全权限（`danger-full-access`）执行**，不是只放开某一项系统资源。不命中一律交回宿主原生审批（Web 弹窗问用户；headless 无应答者时照旧拒绝）。
+2. **两步法重试提示**：白名单命令以普通方式调用却被沙箱挡住时，本包在工具结果后追加一条提示，告诉模型把同一条命令原样重试一次并带上 `sandbox_permissions: "danger-full-access"` + `justification`——那一次升级请求会被第 1 条当场自动许可。
+
+**如何开启**（settings 顶层或插件配置 `autoApprove`，settings 优先）：
+
+```json
+{ "autoApprove": true }
+```
+
+或按类别：`{ "autoApprove": { "enabled": true, "wsl": true, "pipe": true, "https": true } }`。关闭：省略（即默认）、`"autoApprove": false` 或 `{ "enabled": false }`；也可只关某一类（`wsl` / `pipe` / `https` 置 `false`）。急停标志命中时同样不自动许可。
+
+白名单（**保守、可静态判定、判不了一律不放**；判定根只认**会话工作区**——`workdir` 参数解析后落在会话工作区外的调用不提示、不认领）：
+
+- **WSL 只读**：`wsl [-d <发行版>] [-e] bash -lc '<命令>'`，内层只由只读命令（`echo/ls/cat/head/tail/grep/wc/pwd/stat/…`、`command -v <名>`）组成；以及 `wsl --status` / `wsl -l -v` 等状态查询。
+- **WSL 只写工作区内**：内层 `touch` / `mkdir -p` / `tee` / `>` `>>` 重定向的写目标经 `/mnt/<盘>/…` 映射（或相对路径解析）后**全部**落在当前工作区内；任何 `$` 展开、反引号、子 shell、通配符、未知命令（如 `docker`、`rm`、`mv`、`chmod`、`bash -c`、`python`、`eval`、`find`）都不放。
+- **包管理器脚本（命名管道类）**：`npm` / `pnpm` / `yarn` 的 `run <脚本>`、`test`、`start`，且脚本名须在工作区 `package.json` 的 `scripts` 里定义；不得带 shell 连接符/重定向/额外参数。
+- **只读 HTTPS**：`Invoke-WebRequest` / `iwr` / `Invoke-RestMethod` / `irm` 的 GET/HEAD 极简形态（仅 `-Uri https://…`、`-UseBasicParsing`、`-TimeoutSec`、`-MaximumRedirection`、`-Method Get|Head`，可包在只回显错误消息的 `try/catch` 里）；`curl.exe` 的只读 GET/HEAD 形态（仅 `-s/-S/-L/-I/-m`、`-o NUL` 等无害开关；`-w` 的格式串只许 `%{http_code}` `%{content_type}` `%{size_download}` `%{time_total}` `%{url_effective}` 与字母/数字/空格/`= , ; - _ . ( ) [ ]`）。`-OutFile`、`-o <文件>`、`--output-dir`、`-O`、`-D`、`-c`、`-T`、`-F`、`-d`、`-K`、`-X POST`、`-w "%output{…}"` 等任何写盘/上传/指定请求体形态一律不放。
+
+**永不自动许可**：只读档（`read-only`）下任何操作；写工作区外（含经 WSL 写工作区外、以及把 `workdir` 指到会话工作区外再写相对路径）；删除/移动/改权限；未知命令与裸解释器；非 `pwsh` 工具；原生文件工具（`write`/`edit`/`apply_patch`）的升级请求；来自远程主机的升级请求；与发起调用的会话不一致的审批请求。完全权限档下宿主不分发审批，本包不介入。
+
+- **审计**：每笔自动许可向 `$DSH_HOME/xx-style/evidence/auto-approve.jsonl`（未设 `DSH_HOME` 时 `~/.dsh/xx-style/evidence/auto-approve.jsonl`，不写用户工作区）追加一行 JSON：时间、会话 id、callId、类别、原命令、justification、档位（`standingMode: workspace-write` → `escalatedTo: danger-full-access`）、结果 `allowed-once`。**命令与 justification 原文入档**（URL 查询串里若有令牌会原样落盘）。审计写失败时不自动许可（fail-closed）。`autoApprove.auditFile` 可改审计路径（测试/自定义用）。
+- **已知限制（开启前请知情，因此默认关闭）**：
+  1. **模型可以自己写 `package.json` 脚本再以 `npm run <脚本>` 被自动许可**——白名单只核脚本名在 `package.json` 里定义，不审脚本内容，而默认档本就允许模型改写工作区文件。因此**不建议在不受信任的仓库里开启**；若开启，建议至少把 `pipe` 类关掉（`{ "enabled": true, "pipe": false }`）。
+  2. **工作区内指向外部的符号链接 / 目录联接（junction）会被跟随**：WSL 写路径按字面路径判定，未做 realpath 解析，经链接写到工作区外的文件不会被拦。
+  3. WSL 内层是 Linux 进程，Windows ACL 管不到它；只读 HTTPS 仍会发起真实网络请求，且可访问任意 https 主机（含内网地址）——网络本就不在宿主默认档沙箱范围内。
+- 可观察接口：服务 `xx-style.permissions` 的 `autoApprovePolicy(workdir)`（当前生效策略）。
 
 ## 迁移（切换配置档时把内容带过去）
 

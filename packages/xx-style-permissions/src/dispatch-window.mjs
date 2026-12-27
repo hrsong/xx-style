@@ -33,7 +33,8 @@
  *     下不触发，如实标注）。
  *   - 死锁面：注销事件全丢时窗口泄漏——模型可 interrupt_agent 主动杀席触发 disposed 解冻
  *     （引导文本含此路）；session/disposed 兜底整键清理。
- *   - 豁免面：xx/reqmanager 会话写「会话工作目录根下的 REQ.jsonl」（规范化后 dirname === 会话 cwd 根、basename 大小写不敏感）不冻结——
+ *   - 豁免面（双键）：xx/reqmanager 会话（header.agentPreset 命中，或会话首条工单/用户消息带「客户经理」角色信号）写
+ *     「会话工作目录根下的 REQ.jsonl」（规范化后 dirname === 会话 cwd 根、basename 大小写不敏感）不冻结——
  *     台账是客户经理唯一审计面，子席在跑时也必须能入账（见 isReqmanagerLedgerExempt）。
  *     只认规范根路径：子目录/其它目录的 REQ.jsonl、含 `..` 的写法、UNC 路径一律不豁免。
  */
@@ -41,23 +42,78 @@
 import { slashPath } from './rules.mjs'
 import path from 'node:path'
 
+/** 「客户经理」角色信号（角色信号兜底形态：默认主会话无 preset header；与 xx-style/subagent-system 同一套正则口径的独立副本） */
+const REQMANAGER_ROLE_RE = /reqmanager|客户经理/i
+const REQMANAGER_PROMPT_RE =
+  /(?:^|\n)\s*(?:#+\s*)?(?:角色|role)\s*[:：]\s*(?:xx\/)?(?:reqmanager|客户经理)|(?:你是|作为|担任|you are|act as)\s*(?:本次(?:任务|工单)?的?|这个(?:任务|工单)的?|一名|一位|a|an|the)?\s*(?:客户经理|reqmanager)/i
+const PROMPT_HEAD_CHARS = 600
+
+function contentText(content) {
+  if (typeof content === 'string') return content
+  if (!Array.isArray(content)) return ''
+  return content.map((b) => (b && typeof b.text === 'string' ? b.text : '')).join('\n')
+}
+
+/** 从会话对象收集角色信号（读 log/snapshotEvents 失败一律按无信号处理，不炸冻结判定） */
+function collectSessionSignals(session) {
+  const labels = []
+  const prompts = []
+  try {
+    const header = session?.header ?? {}
+    for (const key of ['label', 'name', 'description', 'agentName']) {
+      if (typeof header[key] === 'string' && header[key]) labels.push(header[key])
+    }
+    const log = Array.isArray(session?.log) ? session.log : typeof session?.snapshotEvents === 'function' ? session.snapshotEvents() : []
+    for (const ev of log) {
+      if (!ev || typeof ev !== 'object') continue
+      if (ev.type === 'subagent/descriptor') {
+        const label = ev.data?.label ?? ev.data?.name
+        if (typeof label === 'string' && label) labels.push(label)
+      } else if (ev.type === 'agent/inbox/spliced') {
+        const inserted = Array.isArray(ev.data?.inserted) ? ev.data.inserted : []
+        for (const m of inserted) prompts.push(contentText(m?.content))
+      } else if (ev.type === 'user/message') {
+        prompts.push(contentText(ev.data?.message?.content ?? ev.data?.content))
+      }
+    }
+  } catch {
+    /* 读取失败按无信号处理 */
+  }
+  return { labels, prompts }
+}
+
+/** 会话首条工单/用户消息是否带「客户经理」角色信号（失败按无信号处理） */
+function sessionHasReqmanagerSignal(session) {
+  try {
+    const { labels, prompts } = collectSessionSignals(session)
+    if (labels.some((l) => typeof l === 'string' && REQMANAGER_ROLE_RE.test(l))) return true
+    return prompts.some((p) => typeof p === 'string' && p && REQMANAGER_PROMPT_RE.test(p.slice(0, PROMPT_HEAD_CHARS)))
+  } catch {
+    return false
+  }
+}
+
 /** 路径归一（跨 sep/大小写；与 engine.mjs isInsideWorkdir 同口径） */
 function normFile(p) {
   return slashPath(String(p ?? '')).toLowerCase()
 }
 
 /**
- * 客户经理台账豁免：agentPreset === 'xx/reqmanager' 且写入目标规范化后恰为 `<会话 cwd>/REQ.jsonl`。
+ * 客户经理台账豁免（双键）：会话角色为客户经理（agentPreset === 'xx/reqmanager'，或首条工单/用户消息带
+ * 「客户经理」角色信号——角色信号兜底形态下默认主会话无 preset header）且写入目标规范化后恰为 `<会话 cwd>/REQ.jsonl`。
  *   - filePath 含 `..` 路径段、或为 UNC 路径（`\\server\share`、`//server/share`）→ 不豁免；
  *   - path.resolve(会话 cwd, filePath) 后要求 dirname === 会话 cwd 根（大小写不敏感）且 basename === REQ.jsonl（大小写不敏感）；
  *   - 缺会话 cwd（null/空串）→ 不豁免（fail-closed）；
  *   - 只豁免这一个台账文件；子目录/其它目录的同名文件、以及子席读过的源码/报告照旧按派发窗口冻结。
  * @param {string} filePath 写入目标（相对或绝对，/ 与 \ 均可）
- * @param {string} agentPreset 会话身份（header.agentPreset 原值）
+ * @param {string} agentPreset 会话身份（header.agentPreset 原值；可为 null）
  * @param {string} sessionCwd 会话工作目录（宿主 session.header.cwd 或 session.cwd）
+ * @param {object} [session] 会话对象（可选；带角色信号时用于双键判定，缺省只按 agentPreset 判）
  */
-export function isReqmanagerLedgerExempt(filePath, agentPreset, sessionCwd) {
-  if (String(agentPreset ?? '') !== 'xx/reqmanager') return false
+export function isReqmanagerLedgerExempt(filePath, agentPreset, sessionCwd, session = null) {
+  const presetHit = String(agentPreset ?? '') === 'xx/reqmanager'
+  const roleHit = session !== null && sessionHasReqmanagerSignal(session)
+  if (!presetHit && !roleHit) return false
   if (typeof filePath !== 'string' || filePath === '') return false
   if (typeof sessionCwd !== 'string' || sessionCwd.trim() === '') return false
   // 含 `..` 路径段（/ 或 \ 分隔，含开头/结尾）一律不豁免：不做「先绕出去再回来」的规范化放行。

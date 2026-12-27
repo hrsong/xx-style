@@ -8,7 +8,7 @@
  */
 import * as os from 'node:os'
 import path from 'node:path'
-import { SUBAGENT_NOTES, VERIFIER_DISCIPLINE, isVerifierSubagent } from './subagent-system.mjs'
+import { SUBAGENT_NOTES, disciplineForRole, subagentRoleOf } from './subagent-system.mjs'
 
 export const SUBAGENT_NOTES_SECTION = 'xx-style/subagent-notes'
 const SECTION_ORDER = 60
@@ -44,8 +44,11 @@ export function wireSubagentNotes(ctx) {
       const header = context?.agent?.session?.header
       if (!header || !header.parentSession) return ''
       const cwd = context?.agent?.session?.cwd
-      // 验收子席（descriptor.label/name 含 accept/verify/验收，或工单开头以验收身份自述）追加专用纪律段；其余子席零变化
-      const extra = isVerifierSubagent(context) ? `\n\n${VERIFIER_DISCIPLINE}` : ''
+      // 角色信号（本版扩）：验收席（accept/verify/验收）→ VERIFIER_DISCIPLINE；
+      // 产品经理（label 含 product-manager/产品经理，或工单开头「角色：产品经理」）→ PRODUCT_MANAGER_DISCIPLINE；
+      // 产品部门执行席（「角色：研发部执行席」「部门：研发部」「你是实现席」等）→ EXECUTOR_DISCIPLINE；其余子席零变化
+      const discipline = disciplineForRole(subagentRoleOf(context))
+      const extra = discipline ? `\n\n${discipline}` : ''
       return `${SUBAGENT_NOTES}${extra}\n\n${envBlock(cwd)}`
     },
   }

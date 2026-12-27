@@ -60,7 +60,7 @@ export function workspaceOf(context) {
 }
 
 /**
- * 解析锚点路径（W1/W2/W5 优先级链）：
+ * 解析锚点路径：
  *   1. 显式 config（非空字符串）→ 绝对化后使用；
  *   2. 会话 workspace（context.agent.session.cwd）→ join(相对缺省)；
  *   3. 兜底 process.cwd() → join(相对缺省)。

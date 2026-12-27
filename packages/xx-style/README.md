@@ -58,8 +58,8 @@ dsh plugin --profile web add @howardsong/xx-style-facade
 | `mainlinePath` / `issuesPath` / `goalsPath` / `wishlistPath` | 工作区下各自缺省路径 | 显式覆盖 |
 | `includeCompatSources` | `false` | 项目记忆段是否额外聚合兼容规则文件。默认**不**聚合，也不直接读兼容配置根目录：记忆由同套插件的记忆模块（`@howardsong/xx-style-memory`）注入，用户授权迁移后才从软件根与项目目录读取。显式设为 `true` 才聚合（聚合时会读兼容配置档的用户级根目录；该根被环境变量覆盖时读覆盖后的位置）。 |
 | `ledgerPath` | 不写 | 急停服务的故障记录文件路径；不设就不写，不会写到别处 |
-| `reqReplyBuffer` | `true` | 客户经理角色（`xx/reqmanager`）回复的过程指标缓冲：回合收尾时按文本命中过程材料，就以 steer 方式退回要求重写（同一回合至多 1 次），只对该角色生效，显式设为 `false` 才关闭；命中记录写入 `<stateDir>/xx-style/evidence/reqmanager-reply-filter.jsonl` |
-| `reqToolGate` | `true` | 客户经理角色（`xx/reqmanager`）工具调用的强制检查：每批新输入写 `REQ.jsonl` 至多放行 1 次，且派单内容必须带上规定的那句话，缺失就拒绝并给出完整补充内容；只对该角色生效，显式设为 `false` 才关闭；记录写入 `<stateDir>/xx-style/evidence/reqmanager-gate.jsonl` |
+| `reqReplyBuffer` | `true` | 客户经理角色回复只写台账事实的过程指标缓冲：回合收尾时按文本命中过程材料（改了哪些文件、测试数、覆盖率、token/耗时等），就以 steer 方式退回要求重写（同一回合至多 1 次）。生效判定双键：会话 preset 为 `xx/reqmanager`，或该会话首条工单带「客户经理」角色信号（默认主会话无 preset 头时的兜底形态）；显式设为 `false` 才关闭；命中记录写入 `<stateDir>/xx-style/evidence/reqmanager-reply-filter.jsonl` |
+| `reqToolGate` | `true` | 客户经理/产品经理工具调用的强制检查（双键生效：preset 命中或首条工单角色信号）。客户经理席：每批新输入写 `REQ.jsonl` 至多放行 1 次（净化写闸），路由给产品经理的调用豁免工单模板。产品经理席（`xx/product-manager` 及兼容别名 `xx/dispatcher`）：派工必带一行 `acceptance: required` 或 `acceptance: waived(<static-self-review\|target-files-le-2\|no-runnable-entry>)`（验收派/不派按题面可观测信号定，不由模型自估），并按工单类型校验必带句，缺失就拒绝并给出完整补充内容。显式设为 `false` 才关闭；记录写入 `<stateDir>/xx-style/evidence/reqmanager-gate.jsonl` |
 
 记忆文件的生成标记是 `<!-- dsh-xx-init:project-memory v1 -->`，回落文件名是 `xx-init-memory.md`。
 
