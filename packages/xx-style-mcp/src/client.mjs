@@ -85,7 +85,7 @@ export class McpClient {
       {
         protocolVersion: LATEST_PROTOCOL_VERSION,
         capabilities: {},
-        clientInfo: { name: 'xx-style-mcp', version: '1.1.1' },
+        clientInfo: { name: 'xx-style-mcp', version: '1.1.2' },
       },
       { timeoutMs: this.connectTimeoutMs },
     )

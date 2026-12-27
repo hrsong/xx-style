@@ -20,7 +20,7 @@ import { fileURLToPath } from 'node:url';
 import { resolveDshStateDir, resolveUserHome } from './home.mjs';
 
 export const PLUGIN_NAME = 'xx-style-facade';
-export const VERSION = '1.1.1';
+export const VERSION = '1.1.2';
 
 /** hooksKillswitch 服务名（与宿主同名服务互斥，见 README「互斥」节）。 */
 export const SERVICE_NAME = 'hooksKillswitch';

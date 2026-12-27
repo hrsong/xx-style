@@ -27,9 +27,9 @@ Subpackages that ship with the entry package and what each one does for you:
 | `@howardsong/xx-style-tools-extras` | Adds tools that DSH does not provide but compatible workflows commonly use, such as `NotebookEdit`, worktree tools, `SendUserMessage`, `Config` and `StructuredOutput`. |
 | `@howardsong/xx-style-mcp` | Reads the MCP servers in your configuration, connects to them over standard input/output and registers their tools in DSH (local stdio transport only). |
 | `@howardsong/xx-style` | Core module: brings your working style, mainline, wishes, issue list, goal tree and end-of-task reminders into the conversation, and keeps supporting records for subagent collaboration. |
-| `@howardsong/xx-style-workflows` | Optional workflow tools: dispatches investigation, review, implementation and verification to subagents in different roles according to a template and collects one result envelope; it can also record project checkpoints. It ships with the package but is not loaded automatically and is off by default; 1.1.1 does not support enabling it separately (see its README). |
+| `@howardsong/xx-style-workflows` | Optional workflow tools: dispatches investigation, review, implementation and verification to subagents in different roles according to a template and collects one result envelope; it can also record project checkpoints. It ships with the package but is not loaded automatically and is off by default; 1.1.2 does not support enabling it separately (see its README). |
 
-The first 10 subpackages are loaded in order by the entry package; the last one, `@howardsong/xx-style-workflows`, is provided with the package and off by default (not separately enableable in 1.1.1).
+The first 10 subpackages are loaded in order by the entry package; the last one, `@howardsong/xx-style-workflows`, is provided with the package and off by default (not separately enableable in 1.1.2).
 
 ## How to use it
 
@@ -150,7 +150,7 @@ Follow these steps in order; each has a result you can compare against.
 - **It does not download or repair missing modules.** When a module is not in the install location, the status marks it `absent`; the package does not fetch it from the network or patch files in place.
 - **It has no separate management panel.** The only UI is the first-run "选择配置档" dialog and the "XX_STYLE 配置档" section on the Settings page. The status endpoint is read-only and cannot enable, disable or reconnect modules; stopping and restoring use the emergency-stop flag file.
 - **It does not stack duplicate reminders.** Reminders for the mainline, wishes, issue list and goal tree are handled by the core module; the entry package does not inject a second copy.
-- **Workflows are not enabled automatically.** `@howardsong/xx-style-workflows` ships with the package but is not among the 10 auto-loaded modules and is off by default; 1.1.1 does not support enabling it separately (see its README).
+- **Workflows are not enabled automatically.** `@howardsong/xx-style-workflows` ships with the package but is not among the 10 auto-loaded modules and is off by default; 1.1.2 does not support enabling it separately (see its README).
 - **Hooks and MCP servers need permission to start processes.** They start the scripts or servers you configured. If DSH or the operating system blocks child processes, they fail to load and leave a warning in the status response rather than silently counting as successful.
 
 ## Data and privacy

@@ -1,7 +1,7 @@
 # @howardsong/xx-style-workflows — 项目级工作流骨架（记录模式 + 模板 runner）
 
 > XX_STYLE 插件族的可选工作流组件。包名 `@howardsong/xx-style-workflows`；宿主工具名 `workflow_run`；服务名 `xx-style-workflows`；急停标志 `xx-style-workflows.disabled`。
-> 状态：beta。默认关闭。1.1.1 版随入口包附带、不自动装载（见「安装」）。
+> 状态：beta。默认关闭。1.1.2 版随入口包附带、不自动装载（见「安装」）。
 
 ## 一句话
 
@@ -12,7 +12,7 @@
 
 ## 安装
 
-1.1.1 版以入口包 README 的安装说明为准。唯一安装命令：
+1.1.2 版以入口包 README 的安装说明为准。唯一安装命令：
 
 ```powershell
 dsh plugin --profile web add @howardsong/xx-style-facade
@@ -111,7 +111,7 @@ dsh plugin --profile web add @howardsong/xx-style-facade
 
 ```
 xx-style-workflows\
-  package.json                      @howardsong/xx-style-workflows 1.1.1
+  package.json                      @howardsong/xx-style-workflows 1.1.2
   xx-style-workflows.bundle.yml     入场层（插入本包一行）
   LICENSE / NOTICE / README.md
   src\index.mjs                     入口：段 + 事件记录 + 写域闸 + workflow_run 注册 + 服务 xx-style-workflows
@@ -127,7 +127,7 @@ xx-style-workflows\
 
 ## 怎么确认在工作
 
-以下检查的前提是本组件已作为独立的一层被 DSH 加载并被启用。1.1.1 版只安装入口包时，本组件保持关闭：下面的状态行、记录与工具都不会出现，这属于预期，不是故障。
+以下检查的前提是本组件已作为独立的一层被 DSH 加载并被启用。1.1.2 版只安装入口包时，本组件保持关闭：下面的状态行、记录与工具都不会出现，这属于预期，不是故障。
 
 1. **确认急停标志不在。** 本组件启动时先看两个标志文件：`xx-style-workflows.disabled`（本组件）和 `xx-style.disabled`（xx-style 总急停），位置是 `flagDir`（默认 `$DSH_HOME`；未设置时为 `~/.dsh`）。任一存在时，本组件不注册任何功能（不注入、不监听、不记录）；删除标志后需要重载插件或重启 DSH 才恢复。
 2. **在仓库根放 `.xx-workflow.json`。** 文件里的 `enabled` 必须为 `true`，`workflow` 至少有一条有效步骤（写法见上节「启用」）。文件要放在工作区所在仓库的根目录（沿目录向上找到的最近一个含 `.git` 的目录）；坏 JSON、`enabled` 不为 `true` 或没有有效步骤都按关闭处理。本组件的注入与记录只对主会话生效，子代理会话不注入、不记录。

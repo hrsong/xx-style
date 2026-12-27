@@ -1,6 +1,6 @@
 {
   "name": "@howardsong/xx-style",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "private": true,
   "type": "module",
   "description": "xx-style 插件族核心包：人格层方法论注入 + 主线/愿望/问题清单/目标树持续提醒 + 子代理派单（Notes/被拒回传/收尾清场）+ 项目记忆聚合段 + 闭环提醒。段名 xx-style/*、order 数值固定；killswitch 消费族级闸（createEnabledGate 三态四格）并支持 xx-style.disabled 标志，每轮 text 首行复查可热急停。",
