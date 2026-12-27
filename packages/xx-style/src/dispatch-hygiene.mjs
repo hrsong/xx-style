@@ -26,7 +26,7 @@
  *   - 验收工单硬约束 + 子席侧配对：工单必含「验证按此单逐项做，不加码」与「已做清单：<工具链/依赖可用性结论>」；
  *     验收席不重探工具链、不手工推演类型/lint、不可运行只写 BLOCKED；子席侧由 subagent-notes 注入 VERIFIER_DISCIPLINE 承载。
  *   - 列/找文件：相对路径或只列名+目录，不整树打印带长绝对前缀的 FullName；已知路径直接 grep/glob 定位。
- *   - git 噪音：pwsh 跑 git 先 --stat；完整 diff 用 -c core.autocrlf=false --no-pager diff 2>$null 并保留 $LASTEXITCODE 检查，不把 LF→CRLF 警告吞进上下文。
+ *   - git 噪音：pwsh 跑 git 先 --stat；完整 diff 用 --no-pager diff 2>$null 并保留 $LASTEXITCODE 检查，不把 LF→CRLF 警告吞进上下文。
  *   - 背景指针只列真要子席先读的文件（可选 README/CHANGELOG 不写成必读指针）。
  *   - 其余条（验收独立与简单档例外、文档示例实跑核对、探测命令副作用、一轮到位、超时止损、照抄独立席
  *     数字、探针落临时目录、超范围判定）同为主会话派席纪律，逐条见正文。
@@ -63,7 +63,7 @@ export const DISPATCH_HYGIENE_TEXT = `【派发卫生】派子代理席前后，
 - 环境缺依赖先做 O(1) 最小探测，不搜盘、不重建工具链：先跑一次只读探针确认（python -c "import X"、node -e "require.resolve('X')"、where python、读 package.json+lockfile 看平台匹配）；禁对用户目录或磁盘做递归搜索（Get-ChildItem -Recurse 等）来找依赖或工具；同类探测两次失败即止损。缺平台二进制（如 Windows 上 node_modules 是 Linux 编译产物）或需下载/解压数十 MB 以上工具链时，不下载、不安装、不重建——改用静态验证（tsc --noEmit、自建探针、逻辑推理）并在终报如实写「本地缺 X，未跑 Y」；本地探针一次即通才做动态自验。
 - 临时依赖与探针不落工作区：不把依赖包/工具链下载或解压进工作区（含 .tmpdeps 类目录），探针照既有条写 %TEMP%；%TEMP% 不可写或沙箱拒删时也不在工作区另起依赖目录，改用已装环境或最小静态验证并在终报披露，不为清理已落的临时物开多轮。
 - 列目录/找文件用相对路径（或只列名+目录），禁止整树打印带长绝对前缀的 FullName（如 Get-ChildItem -Recurse -File | Select-Object -ExpandProperty FullName）；已知路径或符号直接用 grep/glob 定位，必须列目录时加 -Name 或 Select-Object -First N 限量。
-- pwsh 跑 git 先 --stat 看改动面；要 diff 用 git -c core.autocrlf=false --no-pager diff 2>$null，并保留 $LASTEXITCODE 检查；不把数百行 LF→CRLF 警告（stderr）吞进上下文。
+- pwsh 跑 git 先 --stat 看改动面；要 diff 用 git --no-pager diff 2>$null，并保留 $LASTEXITCODE 检查；不把数百行 LF→CRLF 警告（stderr）吞进上下文。
 - 背景指针写法：工单点名必读文件时写「背景指针：<路径>」或「必读：<路径>」一行一个路径（路径不带空格；带空格的路径用引号包起来，如 背景指针："C:\\dir with space\\x.md"；URL 可作指针但不核存在）。派前先确认路径真实存在，写了不存在的路径＝工单不合格，这次派单会被权限闸拒绝。子席与本会话在 read 过其中任一路径前，write/edit/shell 调用会被拒绝并提示先 read（pwsh/bash 的只读查询命令——git status/diff/log/show/grep、ls、dir、cat、Get-ChildItem、Get-Content 等——不在此列，照常放行；带重定向、管道、链式执行或写命令仍拦）。只读验收席不要把可选的 README/CHANGELOG 写成「背景指针」或「必读」——必读指针只列真要它先读的文件（git status/diff/stat/log 不需要先读 README）。`
 
 /** 派发卫生段的仓库口径行前缀（主会话渲染时接在 DISPATCH_HYGIENE_TEXT 之后，每轮按会话所在仓库现判） */
