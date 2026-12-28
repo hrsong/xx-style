@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MIT
 // Copyright 2026 xx-style contributors
 
 // xx-style-workflows · src/gate.mjs — 写域程序闸（纯函数，供 index.mjs 的 tools/pre-execute 调用）

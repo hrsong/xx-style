@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MIT
 // Copyright 2026 xx-style contributors
 // tests/_helpers.mjs — 测试夹具（非测试文件：不匹配 tests/*.test.mjs）
 import fs from 'node:fs'

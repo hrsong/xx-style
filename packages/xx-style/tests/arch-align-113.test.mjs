@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MIT
 // Copyright 2026 xx-style contributors
 // tests/arch-align-113.test.mjs — 架构对齐锚测试（净化+路由 / PM 承接 / 双键 / acceptance / 主会话最小段）
 import { test } from 'node:test'

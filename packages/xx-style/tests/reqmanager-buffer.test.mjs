@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MIT
 // Copyright 2026 xx-style contributors
 //
 // reqmanager-buffer：客户经理回复的过程指标缓冲（turn-stopping + agent.steer 打回重写）。

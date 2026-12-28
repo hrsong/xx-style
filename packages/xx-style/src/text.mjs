@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MIT
 // Copyright 2026 xx-style contributors
 
 // src/text.mjs — 人格层方法论（倾向形态）冻结文本

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MIT
 // Copyright 2026 xx-style contributors
 // tests/arch-fix-113.test.mjs — 锚测试（执行护栏回主会话 / PM 信号主会话纪律 / lead 通行与验收规则 / 按角色注入）
 import { test } from 'node:test'

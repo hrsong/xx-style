@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MIT
 // Copyright 2026 xx-style contributors
 
 // xx-style-workflows · src/compileGate.mjs — WORKFLOW_DEF 编译闸（纯函数，不碰宿主、不碰 fs）

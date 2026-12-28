@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MIT
 // Copyright 2026 xx-style contributors
 
 // xx-style-workflows · src/runner.mjs — 模板 runner（纯函数：不碰宿主、不碰 fs）

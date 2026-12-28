@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MIT
 // Copyright 2026 xx-style contributors
 
 // src/closure-notice.mjs — per-session 任务级闭环闸：两级判据（任务清单无未完成项 + 有锚 + 对方确认）+ turn-stopping 同回合 steer 续做

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MIT
 // Copyright 2026 xx-style contributors
 // 配套测试（声明型）：三个写盘 xx 身份（调度/实现/验收）的身份纪律段带「新建前说明」短句（23 字），各 ≤360 字；
 // 只读席、评审席与 agent/ 身份不带（agent/ 身份走 persona 后缀原句）。变异点：任一段撤句即红。

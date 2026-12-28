@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: MIT
 // Copyright 2026 xx-style contributors
 //
 // reqmanager-gate：客户经理席工具调用硬闸（tools/pre-execute）——
