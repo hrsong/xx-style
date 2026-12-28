@@ -30,7 +30,7 @@
     "node": ">=20",
     "dsh": ">=0.2.2-rc.5 <0.4.0-0"
   },
-  "license": "Apache-2.0",
+  "license": "SEE LICENSE IN LICENSE",
   "repository": {"type":"git","url":"git+https://github.com/hrsong/xx-style.git","directory":"packages/xx-style-workflows"},
   "homepage": "https://github.com/hrsong/xx-style#readme",
   "bugs": "https://github.com/hrsong/xx-style/issues",

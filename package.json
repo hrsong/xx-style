@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "description": "xx-style 插件族工作区：汇集配置读取、权限判定、hooks 适配、记忆注入、输出样式、子代理预设、MCP、工具补齐与工作流等子包的源码。",
-  "license": "Apache-2.0",
+  "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "packageManager": "pnpm@12.21.0",
   "workspaces": [

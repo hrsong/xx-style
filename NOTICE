@@ -1,0 +1,19 @@
+xx-style
+Copyright (c) 2026 howardsong / xx-style contributors
+
+License change notice (2026-12-29)
+
+Versions up to and including 1.2.0 were published under the Apache License,
+Version 2.0. Those already-published copies are NOT retroactively
+re-licensed: they remain available under Apache-2.0 as published.
+
+Versions based on the 1.2.0 tree and all later versions are licensed under
+the MIT License with a Non-Commercial Restriction (see the LICENSE file).
+Legal basis: Section 9 of Apache-2.0 forbids attaching additional
+restrictions when redistributing covered works, so previously published
+copies keep their original Apache-2.0 license.
+
+许可变更说明：1.2.0 及更早版本已按 Apache-2.0 发布，已发布的副本不溯及、
+继续按其发布时的 Apache-2.0 许可（法律依据：Apache-2.0 第 9 条禁止对
+再分发的作品追加限制，故已发布副本保留原许可）；以 1.2.0 基线为准的
+新版本起适用 MIT + 非商用限制（MIT-NC），详见 LICENSE 文件。

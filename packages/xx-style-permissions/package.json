@@ -24,7 +24,7 @@
     "node": ">=20",
     "dsh": ">=0.2.2-rc.5 <0.4.0-0"
   },
-  "license": "Apache-2.0",
+  "license": "SEE LICENSE IN LICENSE",
   "devDependencies": {
     "@howardsong/xx-style-settings": "workspace:*"
   },
