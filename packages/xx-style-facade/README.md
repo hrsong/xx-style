@@ -259,6 +259,6 @@ dsh plugin --profile web remove @howardsong/xx-style-facade
 
 ## 许可
 
-本包及随包分发的各子包以 Apache License 2.0 授权，见 [LICENSE](./LICENSE)。第三方来源、版权与非关联声明见 [NOTICE](./NOTICE)；兼容名称与第三方商标归各自所有者，清单见 [COMPAT.md](./COMPAT.md)。
+本包及随包分发的各子包以 MIT + 非商用限制（MIT-NC） 授权，见 [LICENSE](./LICENSE)。第三方来源、版权与非关联声明见 [NOTICE](./NOTICE)；兼容名称与第三方商标归各自所有者，清单见 [COMPAT.md](./COMPAT.md)。
 
 **非官方声明**：本项目为独立开源项目，与所适配的任何外部工具及其权利方均无关联，也未获其认可或授权；文中出现的产品名称与配置格式仅用于说明兼容与互操作对象。

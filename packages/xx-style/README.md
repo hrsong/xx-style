@@ -96,4 +96,4 @@ s.data.family.entries.find(e => e.pkg === '@howardsong/xx-style');
 
 ## 许可与来源
 
-Apache License 2.0，见同目录 [LICENSE](./LICENSE)；来源与第三方文本披露见 [NOTICE](./NOTICE)。
+MIT + 非商用限制（MIT-NC），见同目录 [LICENSE](./LICENSE)；来源与第三方文本披露见 [NOTICE](./NOTICE)。

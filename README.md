@@ -39,7 +39,7 @@ dsh plugin --profile web add @howardsong/xx-style-facade
 xx-style/
 ├─ packages/             12 个包：入口包与 11 个子包（见上表）
 ├─ COMPAT.md             为兼容而保留的名称清单与第三方声明
-├─ LICENSE               Apache License 2.0 许可正文
+├─ LICENSE               MIT + 非商用限制（MIT-NC） 许可正文
 ├─ package.json          pnpm workspace 根清单
 └─ pnpm-workspace.yaml   workspace 包路径（packages/*）
 ```
@@ -56,6 +56,6 @@ pnpm install
 
 ## 许可
 
-本项目以 Apache License 2.0 授权，许可正文见 [LICENSE](./LICENSE)。各包目录下的 `NOTICE` 列明该包的来源、版权与致谢；[COMPAT.md](./COMPAT.md) 列出为兼容而保留的名称与第三方商标归属。
+本项目以 MIT + 非商用限制（MIT-NC） 授权，许可正文见 [LICENSE](./LICENSE)。各包目录下的 `NOTICE` 列明该包的来源、版权与致谢；[COMPAT.md](./COMPAT.md) 列出为兼容而保留的名称与第三方商标归属。
 
 **非官方声明**：xx-style 是独立开源项目，与所适配的任何外部工具及其权利方均无关联，也未获其认可或授权；文中出现的产品名称与配置格式仅用于说明兼容与互操作对象。

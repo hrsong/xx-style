@@ -102,4 +102,4 @@ s.data.family.entries.find(e => e.pkg === '@howardsong/xx-style-mcp');
 
 ## 许可
 
-本包以 Apache License 2.0 授权，见同目录 [LICENSE](./LICENSE)；第三方来源与致谢见 [NOTICE](./NOTICE)。
+本包以 MIT + 非商用限制（MIT-NC） 授权，见同目录 [LICENSE](./LICENSE)；第三方来源与致谢见 [NOTICE](./NOTICE)。
