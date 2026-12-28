@@ -13,7 +13,7 @@ const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
 test('package：包名与 manifest 契约（@howardsong/xx-style，不重复后缀）', () => {
   assert.equal(pkg.name, '@howardsong/xx-style')
   assert.equal(pkg.type, 'module')
-  assert.equal(pkg.license, 'Apache-2.0')
+  assert.equal(pkg.license, 'SEE LICENSE IN LICENSE')
   assert.equal(pkg.engines.dsh, '>=0.2.2-rc.5 <0.4.0-0')
   assert.ok(pkg.engines.node)
   for (const f of ['src/', 'README.md', 'LICENSE', 'NOTICE']) {
